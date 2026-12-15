@@ -6,8 +6,12 @@ const RIV=D.pal||['#3f6f8f','#5f8a5a','#a67c2e','#7a5c8f','#4f8a85','#9a5a3c','#
 const RIVD=D.pald||['#6a9ac0','#7fae78','#c99a45','#a183b8','#6fb0aa','#c07a58','#9a9a72'];
 const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
 const el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
-$('grat').setAttribute('d',D.grat);$('land').setAttribute('d',D.land);$('lakes').setAttribute('d',D.lakes);$('modern').setAttribute('d',D.modern);
-const rv=$('rivers');for(const[m,d]of D.rivers)rv.append(el('path',{d,'vector-effect':'non-scaling-stroke','stroke-width':m?1.8:.9,'stroke-opacity':m?.95:.6}));
+$('grat').setAttribute('d',D.grat);$('land').setAttribute('d',D.land);
+// 地図データの範囲(BBOX)の外の陸地。広く引いたとき範囲外が無地にならないようにする。継ぎ目(landSeam)は陸地の色で消す
+if(D.landOut){$('land').before(el('path',{d:D.landOut,fill:'var(--land)',stroke:'var(--edge)','stroke-width':.8,'vector-effect':'non-scaling-stroke'}));
+  if(D.landSeam)$('land').after(el('path',{d:D.landSeam,fill:'none',stroke:'var(--land)','stroke-width':2,'vector-effect':'non-scaling-stroke'}))}
+$('lakes').setAttribute('d',D.lakes);$('modern').setAttribute('d',D.modern);
+const rv=$('rivers');for(const[m,d]of D.rivers.concat(D.riversOut||[]))rv.append(el('path',{d,'vector-effect':'non-scaling-stroke','stroke-width':m?1.8:.9,'stroke-opacity':m?.95:.6}));
 
 let cur=-1,vb=[0,0,D.W,D.H],anim=0,timer=0,layer=null,routeOn=true,hiStop=-1;
 const MINW=D.minW||420;

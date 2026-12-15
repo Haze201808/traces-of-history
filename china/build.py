@@ -36,13 +36,13 @@ def ring_d(coords):
     if len(out) < 3: return ''
     return 'M' + 'L'.join(f'{x:g},{y:g}' for x, y in out) + 'Z'
 
-def geom_d(g, tol=0.04):
+def geom_d(g, tol=0.04, min_area=0.02):
     if g.is_empty: return ''
     g = g.simplify(tol, preserve_topology=True)
     polys = [g] if isinstance(g, Polygon) else [p for p in getattr(g, 'geoms', []) if isinstance(p, Polygon)]
     d = []
     for p in polys:
-        if p.area < 0.02: continue
+        if p.area < min_area: continue
         d.append(ring_d(p.exterior.coords))
         for h in p.interiors: d.append(ring_d(h.coords))
     return ''.join(d)
@@ -325,7 +325,27 @@ for e in E:
             out['eras'].append(json.load(open(os.path.join(HERE, fn), encoding='utf-8')))
 
 # 陸地・湖・河川・現在の中国国境(参照用)
+# 地図の外枠(BBOX)の外側の陸地も、粗い形で描いておく。
+# 画面の縦横比が地図と違うとき(スマホ、横長の画面など)に全域へ引くと、BBOX の外が見える。
+# そこが無地(海の色)にならないよう、外周(経度 LONX0〜LONX1、緯度 LATX0〜LATX1)まで陸地と経緯線を広げる。
+# 王朝の領域の切り抜き(clip)には従来どおり BBOX 内の land を使うので、領域の形は変わらない。
+LONX0, LONX1, LATX0, LATX1 = -20, 195, -28, 80   # 経度180度を越える分は西半球を+360度ずらして描く
+from shapely.affinity import translate
+def wrap(g):
+    # 経度 LONX0〜180 と、180〜LONX1(西半球を+360度ずらしたもの)を合わせる
+    east = g.intersection(box(LONX0, LATX0, 180, LATX1))
+    west = translate(g.intersection(box(-180, LATX0, LONX1 - 360, LATX1)), xoff=360)
+    return unary_union([east, west])
+land_world = unary_union([shape(f['geometry']) for f in load('ne_50m_land.geojson')])
+lakes_world = unary_union([shape(f['geometry']) for f in load('ne_50m_lakes.geojson')])
+land_out = wrap(land_world).difference(BBOX).difference(wrap(lakes_world))
 out['land'] = geom_d(land, 0.03)
+out['landOut'] = geom_d(land_out, 0.3, 0.3)   # 外側は背景なので粗くしてよい
+# land と landOut は BBOX の辺で接しており、そのままだと辺に沿って海岸線の色の線が出る。
+# 陸地の上にある BBOX の辺(landSeam)を陸地の色で塗りつぶして、継ぎ目を消す。
+seam = BBOX.exterior.intersection(unary_union([land, land_out]))
+seam_lines = [seam] if isinstance(seam, LineString) else [l for l in getattr(seam, 'geoms', []) if isinstance(l, LineString)]
+out['landSeam'] = ''.join('M' + 'L'.join('%.1f,%.1f' % P(*c[:2]) for c in l.coords) for l in seam_lines)
 out['lakes'] = geom_d(lakes, 0.03)
 riv = []
 MAJOR = {'Huang', 'Yangtze', 'Chang Jiang', 'Jinsha', 'Tongtian', 'Tuotuo'}
@@ -342,18 +362,34 @@ for f in load('ne_50m_rivers_lake_centerlines.geojson'):
         d += 'M' + 'L'.join(f'{x:.1f},{y:.1f}' for x, y in pts)
     riv.append([1 if p['name'] in MAJOR else 0, d])
 out['rivers'] = riv
+# BBOX の外側の大河(オビ・エニセイ・レナなど)。経度68度以東だけを描く方針は BBOX 内と同じ
+riv_out = []
+for f in load('ne_50m_rivers_lake_centerlines.geojson'):
+    p = f['properties']; g = f['geometry']
+    if not g or (p.get('scalerank') or 9) > 4: continue
+    g = shape(g).intersection(box(68, LATX0, 180, LATX1)).difference(BBOX)
+    if g.is_empty: continue
+    lines = [g] if isinstance(g, LineString) else [l for l in getattr(g, 'geoms', []) if isinstance(l, LineString)]
+    d = ''
+    for l in lines:
+        l = l.simplify(0.1)
+        if len(l.coords) < 2: continue
+        d += 'M' + 'L'.join('%.0f,%.0f' % P(*c[:2]) for c in l.coords)
+    if d: riv_out.append([0, d])
 out['modern'] = geom_d(ctry('China', 'Hong Kong S.A.R.', 'Macao S.A.R'), 0.03)
 out['rlabels'] = lab([('黄河', 110.2, 40.75), ('長江', 113.3, 29.4)])
-# 経緯線
+# 経緯線(外周まで延ばす)
 grat = []
-for lon in range(10, 146, 10):
-    a, b = P(lon, LAT0), P(lon, LAT1); grat.append(f'M{a[0]:.1f},{a[1]:.1f}L{b[0]:.1f},{b[1]:.1f}')
-for lat in range(0, 57, 10):
-    a, b = P(LON0, lat), P(LON1, lat); grat.append(f'M{a[0]:.1f},{a[1]:.1f}L{b[0]:.1f},{b[1]:.1f}')
+for lon in range(-20, LONX1 + 1, 10):
+    a, b = P(lon, LATX0), P(lon, LATX1); grat.append(f'M{a[0]:.1f},{a[1]:.1f}L{b[0]:.1f},{b[1]:.1f}')
+for lat in range(-20, LATX1 + 1, 10):
+    a, b = P(LONX0, lat), P(LONX1, lat); grat.append(f'M{a[0]:.1f},{a[1]:.1f}L{b[0]:.1f},{b[1]:.1f}')
 out['grat'] = ''.join(grat)
 out['legend'] = dict(main='王朝の直接支配', vassal='間接支配・名目上', lost='失われた地域')
 out['capLabel'] = '都'
 out['minW'] = 235
+out['riversOut'] = riv_out
+out['landOut'] = out.pop('landOut'); out['landSeam'] = out.pop('landSeam')   # 追加分はJSONの末尾に置く
 s = json.dumps(out, ensure_ascii=False, separators=(',', ':'))
 open(os.path.join(HERE, 'data.json'), 'w', encoding='utf-8').write(s)
 print('H', H, 'bytes', len(s), 'eras', len(E))
