@@ -9,7 +9,7 @@
 | 中国の王朝と国境の移り変わり | https://claude.ai/artifact/F8ZZWJrNyAp4YdieM8tBTS | 726e36b5-cf35-4a7c-9832-9dd5a5a81f0d | 公開中 | 殷〜現在の20時代。玄奘・李白・杜甫・マルコ・ポーロの足取り |
 | フランスの国境の移り変わり | https://claude.ai/artifact/AvwiJf4UpTeePH6uZbTEAo | 506a62a3-8061-4f7c-b2bf-0cce070b26bc | 公開中 | フランク王国〜現在の15時代。ジャンヌ・ダルクの足取り |
 | 植民地帝国の移り変わり | https://claude.ai/artifact/9SdL4E1jMrXpdUc4yHopwp | 445d177f-9e3a-46ba-8299-6d00d541b677 | 非公開 | 1550年頃〜現在の9時点。列強ごとの強調と面積の棒グラフ |
-| 日本の人物の足跡 | https://claude.ai/artifact/WKvsRm8uog1HsszUvB47i6 | ed7d9b72-7471-496a-b8cf-d43274e0589f | 非公開 | 幕末・明治の10人と松尾芭蕉。「年で見る」つき |
+| 日本の人物の足跡 | https://claude.ai/artifact/WKvsRm8uog1HsszUvB47i6 | ed7d9b72-7471-496a-b8cf-d43274e0589f | 公開中 | 幕末・明治の10人と松尾芭蕉・伊能忠敬。「年で見る」つき |
 
 最初に参考にした Deep Time(地質シミュレーター)は組織外の作者のものなので、シリーズには含めず、自分のサイトにも載せない。
 
@@ -98,8 +98,12 @@ eras[]: {
 
 ```
 people[]: {id, n, yomi, life, death, group: baku|edo, c, cd, intro,
-  stops[]: {n, p:[x,y], y: 年(小数), d: 年の表示, t: 説明, m: land|sea, via[], off, h: 句(省略可)}}
+  kind: coast(省略可), note: 人物ごとの注記(省略可),
+  stops[]: {n, p:[x,y], y: 年(小数), d: 年の表示, t: 説明, m: land|sea, via[], off, h: 句(省略可),
+            cl: [[solid|dash|move, [[x,y],...]], ...](kind が coast のときだけ)}}
 ```
+
+`kind: coast` の人物(伊能忠敬)は、地点の間を線で結ばず、各地点の `cl` に入れた海岸線だけを描く。再生すると地点ごとに説明を出し、その回の海岸線を描き足して、最後の地点で全体を強調する。`solid` は本人の測量、`dash` は他の人による補完、`move` は控えめな移動線である。海岸線は build.py の `coast()`(2地点の間を切り出す)・`loop()`(島を一周)・`lake()` で、背景と同じ Natural Earth の形から作る。容量を抑えるため座標は整数に丸めている。
 
 `death` は「年で見る」で亡くなったかどうかの判定に使う。`group` が `baku` の人物だけが「年で見る」に出る。新しい時代の人物(戦国など)を足すときは新しい group を作る。
 
@@ -132,7 +136,7 @@ people[]: {id, n, yomi, life, death, group: baku|edo, c, cd, intro,
 
 追加の候補:
 
-- 日本:織田信長・豊臣秀吉(戦国)、鑑真、伊能忠敬
+- 日本:織田信長・豊臣秀吉(戦国)、鑑真
 - 世界:イギリス(大英帝国)、ポーランド(分割と移動)、ドイツ、ロシア
 - 中国:王維、白居易、鄭和
 

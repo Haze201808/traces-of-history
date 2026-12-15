@@ -6,6 +6,8 @@ const el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAt
 const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const col=p=>dark()?p.cd:p.c;
+// 明るい色(ダークモードの金色など)の上は、白でなく墨色の文字にする
+const fg=p=>{const h=col(p),v=[1,3,5].map(k=>parseInt(h.substr(k,2),16)/255);return .2126*v[0]+.7152*v[1]+.0722*v[2]>.55?'#1f1b16':'#fff'};
 svg.setAttribute('viewBox',`0 0 ${D.W} ${D.H}`);
 $('others').setAttribute('d',D.others);$('grat').setAttribute('d',D.grat);
 const HANP=new Set(D.han.map(h=>h[3]).filter(Boolean));
@@ -21,8 +23,13 @@ function pathOf(p){
     if(i===0){pts.push(s.p);stopAt.push(0);return}
     const seg=[pts[pts.length-1],...s.via,s.p];
     segs.push([s.m,seg]);for(const q of s.via)pts.push(q);pts.push(s.p);stopAt.push(pts.length-1)});
+  if(p.kind==='coast'){const bb=p.stops.map(s=>s.p);for(const s of p.stops)for(const[,q]of s.cl||[])bb.push(...q);return{segs:[],pts:bb,stopAt,coast:true}}
   return{segs,pts,stopAt};
 }
+// 海岸線の人物(伊能忠敬): 地点ごとに測った海岸線を描く。内陸の往復は描かない
+const isCoast=i=>D.people[i].kind==='coast';
+function cumOf(q){const c=[0];for(let k=1;k<q.length;k++)c.push(c[k-1]+Math.hypot(q[k][0]-q[k-1][0],q[k][1]-q[k-1][1]));return c}
+function cut(q,c,t){if(t>=c[c.length-1])return q;const o=[q[0]];let k=1;for(;k<q.length&&c[k]<=t;k++)o.push(q[k]);if(k<q.length){const f=(t-c[k-1])/(c[k]-c[k-1]||1);o.push([q[k-1][0]+(q[k][0]-q[k-1][0])*f,q[k-1][1]+(q[k][1]-q[k-1][1])*f])}return o}
 const PATHS=D.people.map(pathOf);
 const GROUPS=[['baku','幕末・明治'],['edo','江戸の旅人']];
 function renderWho(){$('who').innerHTML=GROUPS.map(([g,label])=>{const ps=D.people.map((p,i)=>[p,i]).filter(([p])=>p.group===g);if(!ps.length)return'';
@@ -32,17 +39,20 @@ renderWho();
 // --- 人物モード ---
 function drawPerson(){
   const p=D.people[sel],P=PATHS[sel],rg=$('route');rg.innerHTML='';rg.classList.remove('playing');
+  rg.classList.remove('done');
   for(const[m,seg]of P.segs){const d=dstr(seg);rg.append(el('path',{d,class:'halo'}));rg.append(el('path',{d,class:'rl','data-m':m,stroke:col(p)}))}
-  rg.append(el('path',{d:dstr(P.pts),class:'prog','stroke-dasharray':'0 99999'}));
+  if(P.coast){p.stops.forEach((s,i)=>{for(const[m,q]of s.cl||[]){const d=dstr(q);rg.append(el('path',{d,class:'halo cl','data-i':i}));rg.append(el('path',{d,class:'rl cl','data-m':m,'data-i':i,stroke:col(p)}))}});
+    rg.append(el('g',{class:'rvg',style:`color:${col(p)}`}))}
+  else rg.append(el('path',{d:dstr(P.pts),class:'prog','stroke-dasharray':'0 99999'}));
   p.stops.forEach((s,i)=>{
     const dup=p.stops.slice(0,i).filter(t=>Math.hypot(t.p[0]-s.p[0],t.p[1]-s.p[1])<3).length;
     const g=el('g',{class:'st','data-i':i,'data-x':s.p[0],'data-y':s.p[1],'data-dup':dup,transform:`translate(${s.p[0]},${s.p[1]})`});
-    g.append(el('circle',{cx:0,cy:0,fill:col(p)}));g.append(Object.assign(el('text',{'text-anchor':'middle'}),{textContent:i+1}));
+    g.append(el('circle',{cx:0,cy:0,fill:col(p)}));g.append(Object.assign(el('text',{'text-anchor':'middle',style:`fill:${fg(p)}`}),{textContent:i+1}));
     const t=el('title',{});t.textContent=`${i+1}. ${s.n}(${s.d})`;g.append(t);rg.append(g)});
   rg.append(el('circle',{class:'mk',r:0}));
-  $('pname').innerHTML=`${esc(p.n)}<small>${esc(p.yomi)}</small>`;$('plife').textContent=p.life;$('pintro').textContent=p.intro;
-  $('pplay').style.background=col(p);$('pplay').textContent='▶ 足跡を再生';
-  $('stops').innerHTML=p.stops.map((s,i)=>`<li data-i="${i}" tabindex="0"><span class="no" style="background:${col(p)}">${i+1}</span><div><b>${esc(s.n)}</b><span class="d">${esc(s.d)}</span><p>${esc(s.t)}</p>${s.h?`<p class="hk"><em>句</em>${esc(s.h)}</p>`:''}</div></li>`).join('');
+  $('pname').innerHTML=`${esc(p.n)}<small>${esc(p.yomi)}</small>`;$('plife').textContent=p.life;$('pintro').textContent=p.intro;$('pnote').textContent=p.note||'';$('pnote').hidden=!p.note;
+  $('pplay').style.background=col(p);$('pplay').style.color=fg(p);$('cap').classList.toggle('cr',!!P.coast);$('pplay').textContent='▶ 足跡を再生';
+  $('stops').innerHTML=p.stops.map((s,i)=>`<li data-i="${i}" tabindex="0"><span class="no" style="background:${col(p)};color:${fg(p)}">${i+1}</span><div><b>${esc(s.n)}</b><span class="d">${esc(s.d)}</span><p>${esc(s.t)}</p>${s.h?`<p class="hk"><em>句</em>${esc(s.h)}</p>`:''}</div></li>`).join('');
   for(const b of $('who').querySelectorAll('button'))b.setAttribute('aria-pressed',+b.dataset.i===sel);
   $('cap').hidden=true;hi=-1;
   zoomTo(bboxOf(P.pts,1.25,300));
@@ -65,8 +75,10 @@ function apply(){
   for(const t of svg.querySelectorAll('#labels text,#people text')){t.setAttribute('font-size',(+t.dataset.s*base*u).toFixed(2));t.setAttribute('stroke-width',(3*u).toFixed(2))}
   layoutPeople(u);
   const rg=$('route');
-  for(const p of rg.querySelectorAll('.halo'))p.setAttribute('stroke-width',(6*u).toFixed(2));
-  for(const p of rg.querySelectorAll('.rl')){p.setAttribute('stroke-width',(2.8*u).toFixed(2));p.setAttribute('stroke-dasharray',p.dataset.m==='sea'?`${(6*u).toFixed(2)} ${(5*u).toFixed(2)}`:'none')}
+  for(const p of rg.querySelectorAll('.halo'))p.setAttribute('stroke-width',((p.classList.contains('cl')?(+p.dataset.i===hi?6.5:4.5):6)*u).toFixed(2));
+  const dash=m=>m==='sea'||m==='dash'?`${(6*u).toFixed(2)} ${(5*u).toFixed(2)}`:'none';
+  for(const p of rg.querySelectorAll('.rl')){const w=p.classList.contains('cl')?(p.dataset.m==='move'?1.6:+p.dataset.i===hi?3.6:2.2):2.8;p.setAttribute('stroke-width',(w*u).toFixed(2));p.setAttribute('stroke-dasharray',dash(p.dataset.m))}
+  for(const p of rg.querySelectorAll('.rv')){p.setAttribute('stroke-width',((rg.classList.contains('done')?3.2:2.6)*u).toFixed(2));p.setAttribute('stroke-dasharray',dash(p.dataset.m))}
   const pg=rg.querySelector('.prog');if(pg)pg.setAttribute('stroke-width',(4*u).toFixed(2));
   const mk=rg.querySelector('.mk');if(mk)mk.setAttribute('r',(RP.L>0?7.5*u:0).toFixed(2)),mk.setAttribute('stroke-width',(2.2*u).toFixed(2));
   for(const g of rg.querySelectorAll('.st')){const o=+g.dataset.dup*13*u,big=+g.dataset.i===hi;g.setAttribute('transform',`translate(${(+g.dataset.x+o).toFixed(1)},${(+g.dataset.y+o).toFixed(1)})`);
@@ -119,7 +131,27 @@ function hilite(i){hi=i;for(const li of $('stops').children)li.classList.toggle(
 // --- 再生 ---
 const RP={on:false,L:0,total:0,sl:[],idx:0,hold:0,last:0,raf:0};
 function measure(){const P=PATHS[sel];let acc=0;const cum=[0];for(let k=1;k<P.pts.length;k++){acc+=Math.hypot(P.pts[k][0]-P.pts[k-1][0],P.pts[k][1]-P.pts[k-1][1]);cum.push(acc)}RP.total=acc;RP.sl=P.stopAt.map(k=>cum[k])}
-function stopPlay(reset){cancelAnimationFrame(RP.raf);RP.on=false;$('pplay').textContent=RP.L>0&&!reset?'▶ 続きから再生':'▶ 足跡を再生';if(reset){RP.L=0;RP.idx=0;$('route').classList.remove('playing');$('cap').hidden=true}}
+function stopPlay(reset){cancelAnimationFrame(RP.raf);RP.on=false;$('pplay').textContent=RP.L>0&&!reset?'▶ 続きから再生':'▶ 足跡を再生';if(reset){RP.L=0;RP.idx=0;RP.cs=-1;$('route').classList.remove('playing','done');const g=$('route').querySelector('.rvg');if(g)g.innerHTML='';$('cap').hidden=true}}
+// 海岸線の再生: 地点に着いたら説明を出し、その回に測った海岸線を順に描き足す。最後の地点で全体を強調する
+function measureCoast(){const p=D.people[sel],g=$('route').querySelector('.rvg');g.innerHTML='';
+  RP.seq=p.stops.map((s,i)=>{let acc=0;const pc=(s.cl||[]).map(([m,q])=>{const c=cumOf(q),o={m,q,c,a:acc,e:el('path',{class:'rv','data-m':m,stroke:col(p),d:''})};acc+=c[c.length-1];g.append(o.e);return o});return{i,pc,total:acc}});RP.cs=-1;RP.t=0}
+function coastFrame(now){
+  if(!RP.on)return;const mk=$('route').querySelector('.mk'),rg=$('route');
+  const dt=Math.min(.05,(now-RP.last)/1000);RP.last=now;
+  if(now<RP.hold){RP.raf=requestAnimationFrame(coastFrame);return}
+  if(RP.cs!==RP.idx){// 次の地点へ
+    if(RP.idx>=RP.seq.length){RP.on=false;$('pplay').textContent='↺ もう一度';RP.L=0;RP.idx=0;RP.cs=-1;return}
+    RP.cs=RP.idx;RP.t=0;const S=RP.seq[RP.idx],s=D.people[sel].stops[RP.idx];showCap(RP.idx);
+    mk.setAttribute('cx',s.p[0]);mk.setAttribute('cy',s.p[1]);
+    if(RP.idx===RP.seq.length-1)rg.classList.add('done');
+    RP.dur=S.total?(RM?0:Math.min(4.5,Math.max(1.6,S.total/320))):0;
+    if(!S.total){RP.hold=now+2600;RP.idx++;apply();RP.raf=requestAnimationFrame(coastFrame);return}}
+  const S=RP.seq[RP.idx];RP.t=RP.dur?Math.min(S.total,RP.t+S.total/RP.dur*dt):S.total;
+  let end=null;for(const o of S.pc){const lt=RP.t-o.a;if(lt<=0)continue;const q=cut(o.q,o.c,lt);o.e.setAttribute('d',dstr(q));end=q[q.length-1]}
+  if(end){mk.setAttribute('cx',end[0].toFixed(1));mk.setAttribute('cy',end[1].toFixed(1))}
+  if(RP.t>=S.total){RP.hold=now+1500;RP.idx++}
+  apply();RP.raf=requestAnimationFrame(coastFrame);
+}
 function showCap(i){const p=D.people[sel],s=p.stops[i];$('cap').innerHTML=`<b>${i+1}. ${esc(s.n)}</b><span>${esc(s.d)}</span><p>${esc(s.t)}</p>${s.h?`<p class="hk"><em>句</em>${esc(s.h)}</p>`:''}`;$('cap').hidden=false;hilite(i)}
 function frame(now){
   if(!RP.on)return;const pg=$('route').querySelector('.prog'),mk=$('route').querySelector('.mk');
@@ -132,7 +164,9 @@ function frame(now){
   upd(pg,mk);RP.raf=requestAnimationFrame(frame);
 }
 function upd(pg,mk){pg.setAttribute('stroke-dasharray',`${RP.L.toFixed(1)} ${(RP.total+10).toFixed(1)}`);const p=pg.getPointAtLength(Math.min(RP.L,pg.getTotalLength()));mk.setAttribute('cx',p.x.toFixed(1));mk.setAttribute('cy',p.y.toFixed(1));apply()}
-function togglePlay(){if(RP.on)return stopPlay(false);if(RP.L===0){measure();RP.idx=0}$('route').classList.add('playing');RP.on=true;RP.last=performance.now();RP.hold=0;$('pplay').textContent='❚❚ 一時停止';RP.raf=requestAnimationFrame(frame)}
+function togglePlay(){if(RP.on)return stopPlay(false);const co=isCoast(sel);
+  if(RP.L===0){if(co){$('route').classList.remove('done');measureCoast();RP.L=1}else measure();RP.idx=0}
+  $('route').classList.add('playing');RP.on=true;RP.last=performance.now();RP.hold=0;$('pplay').textContent='❚❚ 一時停止';RP.raf=requestAnimationFrame(co?coastFrame:frame)}
 // --- 年モード ---
 function where(p,Y){
   const birth=p.stops[0].y,last=p.stops[p.stops.length-1];

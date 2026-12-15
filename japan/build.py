@@ -226,6 +226,70 @@ person(id='basho', death=1694, group='edo', n='松尾芭蕉', yomi='まつお �
 
 # ---------- 出力 ----------
 def pt(x, y): return [round(v, 1) for v in P(x, y)]
+
+# ---------- 伊能忠敬: 測量した海岸線 ----------
+# 内陸の往復は描かず、各回に測った海岸線だけを、背景と同じ都道府県の形(Natural Earth)の海岸線で近似して描く。
+# 実際の測量線や伊能図の形ではない。切り出しの両端は地点名の位置にいちばん近い海岸の点である。
+from shapely.geometry import Point
+JPU = unary_union([shape(f['geometry']).buffer(0).buffer(0.003) for f in load('ne_10m_admin_1_states_provinces.geojson') if f['properties']['adm0_a3'] == 'JPN']).buffer(-0.003)
+JPU = [g.simplify(0.006, preserve_topology=True) for g in getattr(JPU, 'geoms', [JPU])]
+def _ring(lon, lat):
+    p = Point(lon, lat); g = min(JPU, key=lambda g: g.distance(p))
+    return list(g.exterior.coords)[:-1]
+def _near(r, lon, lat): return min(range(len(r)), key=lambda i: (r[i][0] - lon) ** 2 + (r[i][1] - lat) ** 2)
+def _pts(cs):
+    # 海岸線は点が多いので、容量を抑えるため整数に丸める(幅1000の座標で0.5以下のずれ)
+    out = []
+    for c in cs:
+        q = [round(v) for v in P(*c[:2])]
+        if not out or q != out[-1]: out.append(q)
+    return out
+def coast(a, b, via):
+    """a の島の海岸線を a から b まで、via に近い側を通って切り出す(いずれも経度・緯度)"""
+    r = _ring(*a); n = len(r); i, j, v = _near(r, *a), _near(r, *b), _near(r, *via)
+    fw = [(i + k) % n for k in range((j - i) % n + 1)]
+    bw = [(i - k) % n for k in range((i - j) % n + 1)]
+    return _pts([r[k] for k in (fw if v in fw else bw)])
+def loop(lon, lat):
+    """lon, lat を含む(いちばん近い)島の海岸線を一周"""
+    r = _ring(lon, lat); return _pts(r + r[:1])
+def lake(lon, lat):
+    p = Point(lon, lat)
+    g = next(shape(f['geometry']) for f in load('ne_50m_lakes.geojson') if shape(f['geometry']).contains(p))
+    g = g.simplify(0.004, preserve_topology=True)
+    g = g if isinstance(g, Polygon) else max(g.geoms, key=lambda x: x.area)
+    return _pts(list(g.exterior.coords))
+HAKO = (140.73, 41.77); NISHIBETSU = (145.13, 43.39); SHIMODA = (138.94, 34.67); MINMAYA = (140.43, 41.18)
+NAOETSU = (138.25, 37.18); ATSUTA = (136.88, 35.08); TSURUGA = (136.06, 35.65)
+SAWARA = (140.5, 35.89); FUKAGAWA = (139.8, 35.675); HACCHOBORI = (139.777, 35.676)
+S, D = 'solid', 'dash'   # 本人の測量は実線、間宮林蔵・弟子たちの補完は破線
+person(id='ino', death=1818, group='edo', kind='coast', n='伊能忠敬', yomi='いのう ただたか', life='1745〜1818(地図の完成は1821)', c='#9c7a0c', cd='#ffd54a',
+  intro='上総に生まれ、下総佐原の商家を立て直したのち、50歳で江戸に出て天文学を学んだ。地球の大きさを知りたいという思いから、55歳から17年かけて全国の海岸線を歩いて測量した。没後、弟子たちが間宮林蔵の測量なども合わせて『大日本沿海輿地全図』を完成させた。',
+  note='※線は測量した海岸線を、現在の海岸線で近似したもの。内陸の往復は省いた。破線は間宮林蔵および弟子たちによる測量の補完。',
+  stops=[
+    ('九十九里・佐原', *SAWARA, 1745.1, '1745〜1794年', '上総国の九十九里の村に生まれる。17歳で下総佐原の酒造家・伊能家に婿入りする。商才と名主としての手腕で家業と村を立て直し、49歳で隠居する。', None, None, None, None),
+    ('江戸(深川)', *FUKAGAWA, 1795.3, '1795年', '50歳で江戸の深川黒江町に移り、19歳年下の幕府天文方・高橋至時に弟子入りする。地球の大きさを測るため、蝦夷地の測量を願い出る。', 'land', None, None, [('move', [pt(*SAWARA), pt(*FUKAGAWA)])]),
+    ('蝦夷地南東岸(第1次測量)', 145.1, 43.38, 1800.5, '1800年', '55歳で第1次測量に出る。費用の多くは自分で負担したとされる。箱館から太平洋岸を東へ歩いて西別まで測り、その地図の精度が幕府に認められた。', '', None, None,
+      [(S, coast(HAKO, NISHIBETSU, (143.25, 41.93)))]),
+    ('伊豆・房総〜三陸(第2次測量)', 141.96, 39.64, 1801.5, '1801年', '伊豆東岸・三浦・房総から常陸、三陸の入り組んだ海岸を北上し、本州の北端・津軽の三厩まで太平洋岸を測る。', '', None, None,
+      [(S, coast(SHIMODA, MINMAYA, (140.87, 35.70)))]),
+    ('出羽・越後(第3次測量)', 139.8, 39.9, 1802.5, '1802年', '津軽から秋田・庄内・越後へと日本海側を南下して測り、東北地方の輪郭をつなぐ。', '', None, None,
+      [(S, coast(MINMAYA, NAOETSU, (139.7, 39.95)))]),
+    ('東海・北陸・佐渡(第4次測量)', 136.9, 37.39, 1803.5, '1803年', '駿河湾から伊勢湾までの東海沿岸と、越前から能登・越後までの北陸沿岸、佐渡島を測り、東日本の輪郭がつながる。翌1804年、地図を見た将軍・徳川家斉がその正確さに感心したとされ、忠敬は幕臣に取り立てられて測量は幕府の事業になる。', '', None, None,
+      [(S, coast(SHIMODA, ATSUTA, (137.7, 34.67))), (S, coast(TSURUGA, NAOETSU, (136.9, 37.4))), (S, loop(138.4, 38.05))]),
+    ('紀伊・瀬戸内・山陰(第5次測量)', 132.63, 35.43, 1805.5, '1805〜1806年', '幕府の測量隊として西日本へ向かう。紀伊半島、瀬戸内海の沿岸、山陰の沿岸、琵琶湖を2年がかりで測り、本州の輪郭を一周つなげる。', '', None, None,
+      [(S, coast(ATSUTA, TSURUGA, (135.76, 33.44))), (S, lake(136.08, 35.25))]),
+    ('四国・淡路島(第6次測量)', 133.01, 32.72, 1808.5, '1808〜1809年', '63歳で四国へ渡る。岬の多い四国の海岸線と淡路島を、ぐるりと一周して測る。', '', None, None,
+      [(S, loop(134.83, 34.4)), (S, loop(133.5, 33.7))]),
+    ('九州全域・屋久島(第7・8次測量)', 130.53, 30.42, 1809.7, '1809〜1814年', '64歳から69歳まで、足かけ6年をかけて九州の沿岸をくまなく測る。測量隊は対馬・壱岐・五島・天草から、南は種子島・屋久島まで海を渡った(離島の一部は分かれた隊が測ったとされる)。忠敬自身が地方で測った最後の大仕事になる。', '', None, None,
+      [(S, loop(130.7, 32.5)), (S, loop(129.3, 34.4)), (S, loop(129.72, 33.78)), (S, loop(129.1, 33.0)), (S, loop(128.8, 32.7)),
+       (S, loop(130.3, 32.45)), (S, loop(130.1, 32.35)), (S, loop(130.97, 30.6)), (S, loop(130.53, 30.35))]),
+    ('蝦夷地北西部(間宮林蔵による補完)', 141.94, 45.52, 1812.5, '1812〜1816年頃', '【補完】忠敬本人は加わっていない。忠敬に測量術を学んだとされる間宮林蔵が、蝦夷地の西岸・北岸の測量にあたった。その成果が地図に取り入れられ、北海道の輪郭が一周つながったとされる。林蔵の測量の時期や範囲には諸説ある。', '', None, None,
+      [(D, coast(NISHIBETSU, HAKO, (141.94, 45.52)))]),
+    ('伊豆七島(第9次測量・弟子たち)', 139.79, 33.11, 1815.4, '1815〜1816年', '【弟子たちの測量】70歳を迎えた忠敬は高齢と体調のため江戸に残り、弟子たちが荒波を越えて伊豆の島々を測った。', '', None, None,
+      [(D, loop(139.4, 34.74)), (D, loop(139.27, 34.37)), (D, loop(139.53, 34.08)), (D, loop(139.6, 33.87)), (D, loop(139.79, 33.11))]),
+    ('江戸・八丁堀(日本全図の完成)', *HACCHOBORI, 1816.3, '1816〜1821年', '第10次測量として江戸の市中を測り、測量の旅を終える。1818年、忠敬は八丁堀の自宅で亡くなる(満73歳)。高橋景保と弟子たちはその死を伏せたまま作業を続けたとされ、1821年に『大日本沿海輿地全図』を完成させて幕府に納めた。', '', None, None, []),
+  ])
 out = dict(W=W, H=H, others=geom_d(others, 0.01, 0.002), prefs=prefs,
            han=[[n, *pt(x, y), pref] for n, x, y, pref in HAN], people=[])
 for p in PEOPLE:
@@ -234,8 +298,13 @@ for p in PEOPLE:
         (n, x, y, yr, lab, tx, mode, via), h = row[:8], (row[8] if len(row) > 8 else None)
         o = dict(n=n, p=pt(x, y), y=yr, d=lab, t=tx, m=mode or '', via=[pt(*v) for v in (via or [])], off=1 if (x > LON1 - 0.5 or x < LON0 + 0.5) else 0)
         if h: o['h'] = h
+        # kind='coast' の人物だけ: その地点で描く線 [[線の種類, 点列], ...](線の種類は solid|dash|move)
+        if len(row) > 9 and row[9] is not None: o['cl'] = [[k, pts] for k, pts in row[9]]
         st.append(o)
-    out['people'].append(dict(id=p['id'], death=p['death'], group=p.get('group', 'baku'), n=p['n'], yomi=p['yomi'], life=p['life'], c=p['c'], cd=p['cd'], intro=p['intro'], stops=st))
+    q = dict(id=p['id'], death=p['death'], group=p.get('group', 'baku'), n=p['n'], yomi=p['yomi'], life=p['life'], c=p['c'], cd=p['cd'], intro=p['intro'], stops=st)
+    for k in ('kind', 'note'):
+        if p.get(k): q[k] = p[k]
+    out['people'].append(q)
 grat = []
 for lon in range(120, 147, 5):
     a, b = P(lon, LAT0), P(lon, LAT1); grat.append(f'M{a[0]:.1f},{a[1]:.1f}L{b[0]:.1f},{b[1]:.1f}')
