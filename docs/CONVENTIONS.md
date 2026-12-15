@@ -139,3 +139,4 @@ people[]: {id, n, yomi, life, death, group: baku|edo, c, cd, intro,
 解決済み:
 
 - 日本版の「年で見る」で、人物名が藩名・地名や他の人物名と重なる件(2026-12-15)。`japan/app.js` の `layoutPeople` が、名前の列を左右・上下の候補から重なりの最も少ない位置に置く。それでも重なる藩名・地名は薄く表示する。
+- 中国版を広域に表示すると、地図データの範囲の外(北緯57度以北など)が無地に見える件(2026-12-15)。`china/build.py` が範囲の外側の陸地・大河・経緯線(`landOut`, `riversOut`, `landSeam`)を粗い形で出力し、`shared/route_map.js` がそれを描く。詳しくは4.2を参照。
