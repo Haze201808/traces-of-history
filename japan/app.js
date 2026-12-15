@@ -51,7 +51,7 @@ function drawPerson(){
     const t=el('title',{});t.textContent=`${i+1}. ${s.n}(${s.d})`;g.append(t);rg.append(g)});
   rg.append(el('circle',{class:'mk',r:0}));
   $('pname').innerHTML=`${esc(p.n)}<small>${esc(p.yomi)}</small>`;$('plife').textContent=p.life;$('pintro').textContent=p.intro;$('pnote').textContent=p.note||'';$('pnote').hidden=!p.note;
-  $('pplay').style.background=col(p);$('pplay').style.color=fg(p);$('cap').classList.toggle('cr',!!P.coast);$('pplay').textContent='▶ 足跡を再生';
+  $('pplay').style.background=col(p);$('pplay').style.color=fg(p);$('cap').classList.toggle('cc',!!P.coast);$('pplay').textContent='▶ 足跡を再生';
   $('stops').innerHTML=p.stops.map((s,i)=>`<li data-i="${i}" tabindex="0"><span class="no" style="background:${col(p)};color:${fg(p)}">${i+1}</span><div><b>${esc(s.n)}</b><span class="d">${esc(s.d)}</span><p>${esc(s.t)}</p>${s.h?`<p class="hk"><em>句</em>${esc(s.h)}</p>`:''}</div></li>`).join('');
   for(const b of $('who').querySelectorAll('button'))b.setAttribute('aria-pressed',+b.dataset.i===sel);
   $('cap').hidden=true;hi=-1;
@@ -152,7 +152,31 @@ function coastFrame(now){
   if(RP.t>=S.total){RP.hold=now+1500;RP.idx++}
   apply();RP.raf=requestAnimationFrame(coastFrame);
 }
-function showCap(i){const p=D.people[sel],s=p.stops[i];$('cap').innerHTML=`<b>${i+1}. ${esc(s.n)}</b><span>${esc(s.d)}</span><p>${esc(s.t)}</p>${s.h?`<p class="hk"><em>句</em>${esc(s.h)}</p>`:''}`;$('cap').hidden=false;hilite(i)}
+function showCap(i){const p=D.people[sel],s=p.stops[i];$('cap').innerHTML=`<b>${i+1}. ${esc(s.n)}</b><span>${esc(s.d)}</span><p>${esc(s.t)}</p>${s.h?`<p class="hk"><em>句</em>${esc(s.h)}</p>`:''}`;$('cap').hidden=false;placeCap(i);hilite(i)}
+// 説明の置き場所: 地図の四隅のうち、今の地点・足跡の線・ほかの地点にいちばん重ならない隅を選ぶ(同点なら今の隅のまま)
+let capAt='';
+function placeCap(i){
+  const cap=$('cap'),F=$('fig').getBoundingClientRect(),P=PATHS[sel],p=D.people[sel],to=target||vb;
+  const k=Math.min(F.width/to[2],F.height/to[3]),ox=(F.width-to[2]*k)/2,oy=(F.height-to[3]*k)/2;
+  const scr=q=>[ox+(q[0]-to[0])*k,oy+(q[1]-to[1])*k];
+  // 重さ: 今の地点 40、前後の区間の線 4、ほかの地点 3、そのほかの線 1
+  const pts=[],add=(q,w)=>pts.push([...scr(q),w]);
+  const line=(a,w)=>{for(let j=1;j<a.length;j++){const d=Math.hypot(a[j][0]-a[j-1][0],a[j][1]-a[j-1][1]),n=Math.max(1,Math.ceil(d*k/6));for(let t=0;t<n;t++)add([a[j-1][0]+(a[j][0]-a[j-1][0])*t/n,a[j-1][1]+(a[j][1]-a[j-1][1])*t/n],w)}};
+  if(P.coast)p.stops.forEach((s,j)=>{for(const[,q]of s.cl||[])line(q,j===i?4:1)});
+  else P.segs.forEach(([,a],j)=>line(a,j===i-1||j===i?4:1));
+  p.stops.forEach((s,j)=>add(s.p,j===i?40:3));
+  const pick=()=>{const cw=cap.offsetWidth,ch=cap.offsetHeight,m=10,pad=12;let best=null;
+    for(const c of['bl','br','tl','tr']){
+      const x0=c[1]==='l'?m:F.width-m-cw,y0=c[0]==='t'?m:F.height-m-ch;
+      let cost=c===capAt?0:.5,cur=false;
+      for(const[x,y,w]of pts)if(x>x0-pad&&x<x0+cw+pad&&y>y0-pad&&y<y0+ch+pad){cost+=w;if(w===40)cur=true}
+      if(!best||cost<best.cost)best={c,cost,cur}}
+    return best};
+  // どの隅でも今の地点が隠れるとき(狭い画面など)は、見出しだけの小さい表示にする。本文は出来事の一覧で読める
+  cap.classList.remove('mini');let best=pick();
+  if(best.cur){cap.classList.add('mini');best=pick()}
+  capAt=best.c;cap.classList.toggle('cr',capAt[1]==='r');cap.classList.toggle('ct',capAt[0]==='t');
+}
 function frame(now){
   if(!RP.on)return;const pg=$('route').querySelector('.prog'),mk=$('route').querySelector('.mk');
   const dt=Math.min(.05,(now-RP.last)/1000);RP.last=now;
