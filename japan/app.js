@@ -1,0 +1,163 @@
+{
+const D=JSON.parse(document.getElementById('data').textContent);
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg',svg=$('map');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const col=p=>dark()?p.cd:p.c;
+svg.setAttribute('viewBox',`0 0 ${D.W} ${D.H}`);
+$('others').setAttribute('d',D.others);$('grat').setAttribute('d',D.grat);
+const HANP=new Set(D.han.map(h=>h[3]).filter(Boolean));
+for(const p of D.prefs){const e=el('path',{d:p.d,class:'pref'+(HANP.has(p.n)?' han':'')});const t=el('title',{});t.textContent=p.n;e.append(t);$('prefs').append(e)}
+const LB=$('labels');
+for(const[n,x,y]of D.han)LB.append(Object.assign(el('text',{x,y,class:'hanl','text-anchor':'middle','data-s':'.95'}),{textContent:n}));
+for(const[n,x,y]of D.labels)LB.append(Object.assign(el('text',{x,y,class:'geo','text-anchor':'middle','data-s':'1.05'}),{textContent:n}));
+let mode='p',sel=0,vb=[0,0,D.W,D.H],anim=0,hi=-1,year=1866,ytimer=0;
+// 経路の点列(経由点を含む)と、各地点の位置
+function pathOf(p){
+  const segs=[];let cur=null;const pts=[];const stopAt=[];
+  p.stops.forEach((s,i)=>{
+    if(i===0){pts.push(s.p);stopAt.push(0);return}
+    const seg=[pts[pts.length-1],...s.via,s.p];
+    segs.push([s.m,seg]);for(const q of s.via)pts.push(q);pts.push(s.p);stopAt.push(pts.length-1)});
+  return{segs,pts,stopAt};
+}
+const PATHS=D.people.map(pathOf);
+const GROUPS=[['baku','幕末・明治'],['edo','江戸の旅人']];
+function renderWho(){$('who').innerHTML=GROUPS.map(([g,label])=>{const ps=D.people.map((p,i)=>[p,i]).filter(([p])=>p.group===g);if(!ps.length)return'';
+  return`<div class="wg"><span>${esc(label)}</span>${ps.map(([p,i])=>`<button data-i="${i}" aria-pressed="${i===sel}"><i style="background:${col(p)}"></i>${esc(p.n)}</button>`).join('')}</div>`}).join('')}
+const dstr=a=>'M'+a.map(q=>q.join(',')).join('L');
+renderWho();
+// --- 人物モード ---
+function drawPerson(){
+  const p=D.people[sel],P=PATHS[sel],rg=$('route');rg.innerHTML='';rg.classList.remove('playing');
+  for(const[m,seg]of P.segs){const d=dstr(seg);rg.append(el('path',{d,class:'halo'}));rg.append(el('path',{d,class:'rl','data-m':m,stroke:col(p)}))}
+  rg.append(el('path',{d:dstr(P.pts),class:'prog','stroke-dasharray':'0 99999'}));
+  p.stops.forEach((s,i)=>{
+    const dup=p.stops.slice(0,i).filter(t=>Math.hypot(t.p[0]-s.p[0],t.p[1]-s.p[1])<3).length;
+    const g=el('g',{class:'st','data-i':i,'data-x':s.p[0],'data-y':s.p[1],'data-dup':dup,transform:`translate(${s.p[0]},${s.p[1]})`});
+    g.append(el('circle',{cx:0,cy:0,fill:col(p)}));g.append(Object.assign(el('text',{'text-anchor':'middle'}),{textContent:i+1}));
+    const t=el('title',{});t.textContent=`${i+1}. ${s.n}(${s.d})`;g.append(t);rg.append(g)});
+  rg.append(el('circle',{class:'mk',r:0}));
+  $('pname').innerHTML=`${esc(p.n)}<small>${esc(p.yomi)}</small>`;$('plife').textContent=p.life;$('pintro').textContent=p.intro;
+  $('pplay').style.background=col(p);$('pplay').textContent='▶ 足跡を再生';
+  $('stops').innerHTML=p.stops.map((s,i)=>`<li data-i="${i}" tabindex="0"><span class="no" style="background:${col(p)}">${i+1}</span><div><b>${esc(s.n)}</b><span class="d">${esc(s.d)}</span><p>${esc(s.t)}</p>${s.h?`<p class="hk"><em>句</em>${esc(s.h)}</p>`:''}</div></li>`).join('');
+  for(const b of $('who').querySelectorAll('button'))b.setAttribute('aria-pressed',+b.dataset.i===sel);
+  $('cap').hidden=true;hi=-1;
+  zoomTo(bboxOf(P.pts,1.25,300));
+}
+function bboxOf(pts,pad,minW){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[x,y]of pts){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}
+  const fr=svg.getBoundingClientRect(),ar=fr.width/fr.height||1;
+  let w=Math.max((x1-x0)*pad,minW),h=Math.max((y1-y0)*pad,w/ar);w=Math.max(w,h*ar);h=w/ar;
+  let x=(x0+x1)/2-w/2,y=(y0+y1)/2-h/2;
+  if(w<D.W)x=Math.min(Math.max(x,0),D.W-w);else x=(D.W-w)/2;
+  if(h<D.H)y=Math.min(Math.max(y,0),D.H-h);else y=(D.H-h)/2;
+  return[x,y,w,h];
+}
+let target=null;
+function zoomTo(to){target=to;const from=vb.slice(),t0=performance.now(),dur=RM?0:850;cancelAnimationFrame(anim);
+  const step=now=>{let k=dur?Math.min(1,(now-t0)/dur):1;k=k<.5?2*k*k:1-(-2*k+2)**2/2;vb=from.map((v,j)=>v+(to[j]-v)*k);apply();if(k<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
+function apply(){
+  svg.setAttribute('viewBox',vb.map(v=>v.toFixed(1)).join(' '));
+  const u=vb[2]/(svg.clientWidth||1000),base=svg.clientWidth<520?12:13.5;
+  for(const t of svg.querySelectorAll('#labels text,#people text')){t.setAttribute('font-size',(+t.dataset.s*base*u).toFixed(2));t.setAttribute('stroke-width',(3*u).toFixed(2))}
+  layoutPeople(u);
+  const rg=$('route');
+  for(const p of rg.querySelectorAll('.halo'))p.setAttribute('stroke-width',(6*u).toFixed(2));
+  for(const p of rg.querySelectorAll('.rl')){p.setAttribute('stroke-width',(2.8*u).toFixed(2));p.setAttribute('stroke-dasharray',p.dataset.m==='sea'?`${(6*u).toFixed(2)} ${(5*u).toFixed(2)}`:'none')}
+  const pg=rg.querySelector('.prog');if(pg)pg.setAttribute('stroke-width',(4*u).toFixed(2));
+  const mk=rg.querySelector('.mk');if(mk)mk.setAttribute('r',(RP.L>0?7.5*u:0).toFixed(2)),mk.setAttribute('stroke-width',(2.2*u).toFixed(2));
+  for(const g of rg.querySelectorAll('.st')){const o=+g.dataset.dup*13*u,big=+g.dataset.i===hi;g.setAttribute('transform',`translate(${(+g.dataset.x+o).toFixed(1)},${(+g.dataset.y+o).toFixed(1)})`);
+    const c=g.querySelector('circle');c.setAttribute('r',((big?12.5:9)*u).toFixed(2));c.setAttribute('stroke-width',(1.8*u).toFixed(2));
+    const tx=g.querySelector('text');tx.setAttribute('font-size',((big?13:10.5)*u).toFixed(2));tx.setAttribute('dy',((big?4.5:3.7)*u).toFixed(2))}
+  for(const p of $('faint').querySelectorAll('path'))p.setAttribute('stroke-width',(2.2*u).toFixed(2));
+}
+// 年モード: 近くにいる人物の名前を縦に並べる
+function layoutPeople(u){
+  const g=$('people'),cs=[...g.querySelectorAll('circle')],ts=[...g.querySelectorAll('text')],ls=[...g.querySelectorAll('line')];
+  const it=cs.map((c,k)=>({c,t:ts[k],l:ls[k],x:+c.dataset.px,y:+c.dataset.py}));
+  // 同じ地点の点は少しずらす
+  it.forEach((a,k)=>{const n=it.slice(0,k).filter(b=>Math.hypot(a.x-b.x,a.y-b.y)<2).length;a.dx=n*6*u;a.dy=n*4*u});
+  const groups=[];
+  for(const a of it){const gr=groups.find(G=>G.some(b=>Math.hypot(a.x-b.x,a.y-b.y)<26*u));gr?gr.push(a):groups.push([a])}
+  for(const G of groups){
+    G.sort((a,b)=>a.y-b.y);const n=G.length,cy=G.reduce((s,a)=>s+a.y,0)/n,lx=Math.max(...G.map(a=>a.x))+24*u;
+    G.forEach((a,k)=>{const x=a.x+a.dx,y=a.y+a.dy,ly=n>1?cy-(n-1)*8*u+k*16*u:y;
+      a.c.setAttribute('cx',x.toFixed(1));a.c.setAttribute('cy',y.toFixed(1));a.c.setAttribute('r',(6.5*u).toFixed(2));a.c.setAttribute('stroke-width',(1.8*u).toFixed(2));
+      a.t.setAttribute('x',(n>1?lx:x+10*u).toFixed(1));a.t.setAttribute('y',(ly+4.5*u).toFixed(1));
+      if(n>1){a.l.setAttribute('x1',x.toFixed(1));a.l.setAttribute('y1',y.toFixed(1));a.l.setAttribute('x2',(lx-3*u).toFixed(1));a.l.setAttribute('y2',ly.toFixed(1));a.l.setAttribute('stroke-width',(1.2*u).toFixed(2))}
+      else a.l.setAttribute('stroke-width','0')})}
+}
+function hilite(i){hi=i;for(const li of $('stops').children)li.classList.toggle('on',+li.dataset.i===i);apply()}
+// --- 再生 ---
+const RP={on:false,L:0,total:0,sl:[],idx:0,hold:0,last:0,raf:0};
+function measure(){const P=PATHS[sel];let acc=0;const cum=[0];for(let k=1;k<P.pts.length;k++){acc+=Math.hypot(P.pts[k][0]-P.pts[k-1][0],P.pts[k][1]-P.pts[k-1][1]);cum.push(acc)}RP.total=acc;RP.sl=P.stopAt.map(k=>cum[k])}
+function stopPlay(reset){cancelAnimationFrame(RP.raf);RP.on=false;$('pplay').textContent=RP.L>0&&!reset?'▶ 続きから再生':'▶ 足跡を再生';if(reset){RP.L=0;RP.idx=0;$('route').classList.remove('playing');$('cap').hidden=true}}
+function showCap(i){const p=D.people[sel],s=p.stops[i];$('cap').innerHTML=`<b>${i+1}. ${esc(s.n)}</b><span>${esc(s.d)}</span><p>${esc(s.t)}</p>${s.h?`<p class="hk"><em>句</em>${esc(s.h)}</p>`:''}`;$('cap').hidden=false;hilite(i)}
+function frame(now){
+  if(!RP.on)return;const pg=$('route').querySelector('.prog'),mk=$('route').querySelector('.mk');
+  const dt=Math.min(.05,(now-RP.last)/1000);RP.last=now;
+  if(now<RP.hold){RP.raf=requestAnimationFrame(frame);return}
+  const next=RP.sl[RP.idx];
+  if(next!==undefined&&RP.L>=next-.01){RP.L=next;showCap(RP.idx);RP.hold=now+(D.people[sel].stops[RP.idx].h?3600:2400);RP.idx++}
+  else if(next===undefined){upd(pg,mk);RP.on=false;$('pplay').textContent='↺ もう一度';RP.L=0;RP.idx=0;return}
+  else RP.L=Math.min(next,RP.L+Math.max(RP.total/22,60)*dt);
+  upd(pg,mk);RP.raf=requestAnimationFrame(frame);
+}
+function upd(pg,mk){pg.setAttribute('stroke-dasharray',`${RP.L.toFixed(1)} ${(RP.total+10).toFixed(1)}`);const p=pg.getPointAtLength(Math.min(RP.L,pg.getTotalLength()));mk.setAttribute('cx',p.x.toFixed(1));mk.setAttribute('cy',p.y.toFixed(1));apply()}
+function togglePlay(){if(RP.on)return stopPlay(false);if(RP.L===0){measure();RP.idx=0}$('route').classList.add('playing');RP.on=true;RP.last=performance.now();RP.hold=0;$('pplay').textContent='❚❚ 一時停止';RP.raf=requestAnimationFrame(frame)}
+// --- 年モード ---
+function where(p,Y){
+  const birth=p.stops[0].y,last=p.stops[p.stops.length-1];
+  if(Y<Math.floor(birth))return null;
+  let s=null,i=-1;p.stops.forEach((t,k)=>{if(t.y<Y+1){s=t;i=k}});
+  const dead=Y>p.death;
+  return{s,i,dead};
+}
+function wareki(y){const E=[[1868,'明治'],[1865,'慶応'],[1864,'元治'],[1861,'文久'],[1860,'万延'],[1854,'安政'],[1848,'嘉永']];for(const[s,n]of E)if(y>=s){const k=y-s+1;return`${n}${k===1?'元':k}年`}return''}
+function drawYear(){
+  year=+$('ys').value;$('yv').textContent=year;
+  $('yw').textContent=wareki(year);
+  const g=$('people');g.innerHTML='';const fa=$('faint');fa.innerHTML='';const out=[];
+  D.people.forEach((p,i)=>{
+    if(p.group!=='baku')return;
+    const w=where(p,year);if(!w)return;
+    // その年までの足跡を薄く
+    const P=PATHS[i],k=P.stopAt[w.i];if(!w.dead)fa.append(el('path',{d:dstr(P.pts.slice(0,k+1)),fill:'none',stroke:col(p),'stroke-opacity':.35,'stroke-linecap':'round','stroke-linejoin':'round'}));
+    out.push(`<div class="ev${w.dead?' gone':''}"><i style="background:${col(p)}"></i><div><b>${esc(p.n)}</b><span class="pl2">${esc(w.dead?'すでに亡くなっている':w.s.n+'(' +w.s.d+')')}</span>${w.dead?'':`<p>${esc(w.s.t)}</p>`}</div></div>`);
+    if(w.dead)return;
+    const c=el('circle',{cx:w.s.p[0],cy:w.s.p[1],fill:col(p),stroke:'var(--card)','data-px':w.s.p[0],'data-py':w.s.p[1]});
+    const tx=Object.assign(el('text',{class:'pl','data-s':'1',fill:col(p)}),{textContent:p.n});
+    const ln=el('line',{stroke:col(p),'stroke-opacity':.6});
+    g.append(ln,c,tx);
+  });
+  $('evs').innerHTML=out.join('')||'<p>この年に登場する人物はいない。</p>';
+  apply();
+}
+function setYPlay(on){clearInterval(ytimer);ytimer=0;$('yplay').textContent=on?'❚❚':'▶';
+  if(on){if(+$('ys').value>=+$('ys').max)$('ys').value=1853;drawYear();ytimer=setInterval(()=>{const v=+$('ys').value;if(v>=+$('ys').max)return setYPlay(false);$('ys').value=v+1;drawYear()},1600)}}
+// --- 切り替え ---
+function setMode(m){
+  mode=m;stopPlay(true);setYPlay(false);
+  $('mP').setAttribute('aria-pressed',m==='p');$('mY').setAttribute('aria-pressed',m==='y');
+  $('personBox').hidden=m!=='p';$('yearBox').hidden=m!=='y';$('who').hidden=m!=='p';
+  $('route').innerHTML='';$('people').innerHTML='';$('faint').innerHTML='';$('cap').hidden=true;
+  if(m==='p'){drawPerson();setHash(D.people[sel].id)}else{zoomTo([0,0,D.W,D.H]);requestAnimationFrame(()=>{zoomTo(bboxOf([[D.jbox[0],D.jbox[1]],[D.jbox[0]+D.jbox[2],D.jbox[1]+D.jbox[3]]],1.02,0));drawYear()});setHash('year')}
+}
+function setHash(h){if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h)}
+$('who').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;stopPlay(true);sel=+b.dataset.i;drawPerson();setHash(D.people[sel].id)});
+$('pplay').onclick=togglePlay;
+$('stops').addEventListener('pointerover',ev=>{if(RP.on)return;const li=ev.target.closest('li');if(li)hilite(+li.dataset.i)});
+$('stops').addEventListener('focusin',ev=>{const li=ev.target.closest('li');if(li)hilite(+li.dataset.i)});
+$('stops').addEventListener('pointerleave',()=>{if(!RP.on&&$('cap').hidden)hilite(-1)});
+$('route').addEventListener('click',ev=>{const g=ev.target.closest('.st');if(!g||RP.on)return;const i=+g.dataset.i;showCap(i)});
+$('mP').onclick=()=>setMode('p');$('mY').onclick=()=>setMode('y');
+$('ys').addEventListener('input',()=>{setYPlay(false);drawYear()});$('yplay').onclick=()=>setYPlay(!ytimer);
+function fromHash(){const h=location.hash.slice(1);if(h==='year')return setMode('y');const i=D.people.findIndex(p=>p.id===h);if(i>=0)sel=i;setMode('p')}
+addEventListener('hashchange',fromHash);
+const ro=new ResizeObserver(()=>{if(target){vb=mode==='p'?bboxOf(PATHS[sel].pts,1.25,300):bboxOf([[D.jbox[0],D.jbox[1]],[D.jbox[0]+D.jbox[2],D.jbox[1]+D.jbox[3]]],1.02,0);apply()}});ro.observe(svg);
+new MutationObserver(()=>{const m=mode;renderWho();setMode(m)}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+fromHash();
+}

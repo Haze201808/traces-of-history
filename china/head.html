@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>中国の王朝と国境の移り変わり</title>
+<meta name="claude:search" content="殷・周から中華人民共和国まで、中国の王朝の領域が時代ごとにどう広がり縮んだかを地図でたどるページ。年表のボタンや再生で時代を切り替えると、地図がその時代の範囲へズームし、前の時代の輪郭と現在の国境を重ねて比べられる。墨と朱の歴史地図帳のような見た目の、インタラクティブな歴史地図。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@500;700&family=Noto+Sans+JP:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 静かな歴史地図帳。説明は短く、地図が主役
+   IDEA: 墨で刷った地図帳の図版に、王朝の範囲を朱で押す
+   PICTURE: 画面幅いっぱいの東アジア図。時代ごとに範囲へズームし、前の時代の輪郭が残る
+   COLOUR and TYPE: 紙(夜は墨)の地に朱、対抗勢力は藍・緑青・黄土。Noto Serif JP + Noto Sans JP
+   LAYOUT: 上に小さな題、地図、その下に時代の説明と年表 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ede6d6,#101417);--ink:light-dark(#1f1b16,#ebe4d4);--mute:light-dark(#6c6355,#9d9686);
+--sea:light-dark(#d8dcd4,#111b21);--land:light-dark(#e4d9c0,#25231e);--edge:light-dark(#b9ab8e,#3d3a32);
+--zhu:light-dark(#b5362a,#d9583f);--line:light-dark(rgba(31,27,22,.16),rgba(235,228,212,.14));--card:light-dark(#f6f1e6,#171c20)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.sf{font-family:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--zhu);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 20px;padding:18px max(4vw,16px) 10px;max-width:1320px;margin:0 auto}
+h1{margin:0;font-size:clamp(22px,3.2vw,32px);line-height:1.15;font-weight:700;text-wrap:balance}
+header p{margin:0;font-size:14px;color:var(--mute)}
+</style>
+<header><h1 class="sf">中国の王朝と国境の移り変わり</h1><p>殷(前1250頃)から現在まで、20の時代。玄奘・李白・杜甫・マルコ・ポーロの旅つき</p></header>
+<style>
+.mapwrap{position:relative;max-width:1320px;margin:0 auto;padding:0 max(4vw,16px)}
+.fig{position:relative;aspect-ratio:1000/689;max-height:72vh;margin:0 auto;border-radius:6px;overflow:hidden;background:var(--sea);border:1px solid var(--line)}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#map text{font-family:"Noto Serif JP",serif;paint-order:stroke;stroke:var(--sea);stroke-linejoin:round}
+#map .lbl{fill:var(--ink);font-weight:700}
+#map .oth{fill:var(--mute);font-weight:500}
+#map .rv{fill:var(--mute);font-weight:500}
+.era{transition:opacity .7s}
+.reg{stroke:var(--card);stroke-width:1.2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.main{fill:var(--zhu);fill-opacity:.82}
+.vassal{fill:url(#hatch)}.lost{fill:url(#hatchR)}
+.ghost{fill:none;stroke:var(--ink);stroke-opacity:.6;stroke-width:1.4;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
+.modern{fill:none;stroke:light-dark(#1d5f8a,#7cc1e8);stroke-width:1.3;stroke-dasharray:2 3;vector-effect:non-scaling-stroke}
+.cap{fill:var(--card);stroke:var(--ink);stroke-width:1.6;vector-effect:non-scaling-stroke}
+.legend{position:absolute;left:12px;bottom:10px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);background:color-mix(in srgb,var(--card) 82%,transparent);padding:5px 10px;border-radius:6px;max-width:calc(100% - 24px)}
+.legend span{display:flex;align-items:center;gap:6px;white-space:nowrap}.legend i{display:inline-block;width:16px;height:10px;border-radius:2px}
+.ctrl{position:absolute;right:10px;top:10px;display:flex;gap:6px}
+.ctrl button{background:color-mix(in srgb,var(--card) 88%,transparent);border:1px solid var(--line);border-radius:999px;padding:0 14px;min-height:40px;font-size:13px}
+.ctrl button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:600px){.fig{aspect-ratio:auto;height:min(78vw,60vh)}.legend{font-size:12px;bottom:6px;left:6px}.ctrl{right:6px;top:6px}.ctrl button{padding:0 10px;font-size:12px}}
+</style>
+<div class="mapwrap"><div class="fig"><svg id="map" viewBox="0 0 1000 689" role="img" aria-label="中国の王朝の領域の地図">
+<defs>
+<pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--zhu)" fill-opacity=".16"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--zhu)" stroke-width="2.2" stroke-opacity=".75"/></pattern>
+<pattern id="hatchR" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="7" height="7" fill="light-dark(#7d1f1f,#ff8a7a)" fill-opacity=".12"/><line x1="0" y1="0" x2="0" y2="7" stroke="light-dark(#7d1f1f,#ff8a7a)" stroke-width="1.6" stroke-opacity=".8"/></pattern>
+</defs>
+<path id="grat" fill="none" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/>
+<path id="land" fill="var(--land)" stroke="var(--edge)" stroke-width=".8" vector-effect="non-scaling-stroke"/>
+<path id="lakes" fill="var(--sea)"/>
+<g id="layers"></g>
+<g id="rivers" fill="none" stroke="light-dark(#6f8f9c,#46708a)" stroke-linecap="round" vector-effect="non-scaling-stroke"></g>
+<path id="ghost" class="ghost"/>
+<path id="modern" class="modern" style="display:none"/>
+<g id="texts"></g>
+<g id="route"></g>
+</svg>
+<div class="ctrl"><button id="tRoute" aria-pressed="true" hidden>足取り</button><button id="tGhost" aria-pressed="true">前の時代</button><button id="tModern" aria-pressed="false">現在の国境</button></div>
+<div class="legend" id="legend"></div></div></div>
+<style>
+.panel{max-width:1320px;margin:0 auto;padding:16px max(4vw,16px) 8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 28px;align-items:start}
+.panel h2{margin:0;font-size:clamp(28px,4vw,44px);line-height:1.05;font-weight:700}
+.panel h2 small{font-size:15px;font-weight:500;color:var(--mute);margin-left:10px;letter-spacing:.02em}
+.meta{margin:6px 0 0;font-size:15px;color:var(--mute);font-variant-numeric:tabular-nums}
+.meta b{color:var(--ink);font-weight:500}
+#text{margin:10px 0 0;max-width:68ch;font-size:16.5px}
+#note{margin:8px 0 0;max-width:68ch;font-size:13.5px;color:var(--mute)}
+#note:empty{display:none}
+.nav{display:flex;gap:6px;align-items:center}
+.nav button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;font-size:18px}
+.nav #play{width:auto;padding:0 18px;border-radius:999px;background:var(--zhu);color:#fff8ef;border:0;font-size:15px;font-weight:500}
+@media(max-width:600px){.panel{grid-template-columns:minmax(0,1fr)}.nav{order:-1;justify-content:flex-end}}
+</style>
+<section class="panel" aria-live="polite">
+<div><h2 class="sf" id="name"></h2><p class="meta"><span id="span"></span>　地図は <b id="at"></b></p><p id="text"></p><p id="note"></p><div id="stops" hidden></div></div>
+<div class="nav"><button id="prev" aria-label="前の時代">←</button><button id="play">▶ 再生</button><button id="next" aria-label="次の時代">→</button></div>
+</section>
+<style>
+.tl{max-width:1320px;margin:0 auto;padding:8px max(4vw,16px) 6px}
+.strip{position:relative;display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;scrollbar-width:thin}
+.strip button{scroll-snap-align:center;flex:0 0 auto;min-width:86px;min-height:56px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);text-align:left;line-height:1.25}
+.strip button b{display:block;font:700 15px "Noto Serif JP",serif}
+.strip button span{font-size:12px;color:var(--mute);white-space:nowrap}
+.strip button[aria-current=true]{background:var(--zhu);border-color:var(--zhu);color:#fff8ef}
+.strip button[aria-current=true] span{color:#fff8ef;opacity:.85}
+</style>
+<style>
+#route{transition:opacity .8s}
+#route.playing .rl{opacity:.28}
+#route .prog{fill:none;stroke:light-dark(#1f1b16,#fff3d6);stroke-linecap:round;stroke-linejoin:round}
+#route .mk{fill:light-dark(#e8b33a,#ffcf5a);stroke-width:3;stroke:var(--card);stroke-width:2;vector-effect:non-scaling-stroke}
+#rcap{position:absolute;right:12px;left:auto;bottom:12px;max-width:min(380px,calc(100% - 24px));background:color-mix(in srgb,var(--card) 94%,transparent);border:1px solid var(--line);border-radius:10px;padding:10px 14px;box-shadow:0 6px 20px rgba(0,0,0,.16);font-size:14px;line-height:1.55}
+#rcap[hidden]{display:none}
+#rcap b{font:700 17px "Noto Serif JP",serif}#rcap span{color:var(--mute);font-size:13px;margin-left:8px}
+#rcap p{margin:4px 0 0}
+.story{color:light-dark(#7a2a20,#ffb39c)}.story em{font-style:normal;font-size:11.5px;border:1px solid currentColor;border-radius:4px;padding:0 5px;margin-right:6px;white-space:nowrap}
+#stops li p.story{font-size:14px}
+.rplay{min-height:44px;padding:0 18px;margin:2px 0 10px;border-radius:999px;border:0;background:light-dark(#b5362a,#ff9a7a);color:light-dark(#fff8ef,#1d1424);font-size:15px;font-weight:500}
+@media(max-width:600px){#rcap{font-size:13px;padding:8px 10px;top:auto;bottom:8px;left:8px}#rcap b{font-size:15px}}
+
+#route .halo{fill:none;stroke:var(--card);stroke-opacity:.85;stroke-linecap:round;stroke-linejoin:round}
+#route .rl{fill:none;stroke:light-dark(#3b1f4f,#f0d9ff);stroke-linecap:round;stroke-linejoin:round}
+#route .st{cursor:pointer}#route .st circle{fill:light-dark(#3b1f4f,#f0d9ff);stroke:var(--card)}
+#route .st text{stroke:none;fill:light-dark(#fff,#1d1424);font-weight:700;font-family:"Noto Sans JP",sans-serif;pointer-events:none}
+#stops{margin-top:16px;max-width:68ch}#stops[hidden]{display:none}
+#stops h3{margin:0 0 8px;font-size:18px}
+#stops ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+#stops li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:7px 8px;border-radius:8px;cursor:default}
+#stops li.on,#stops li:focus{background:var(--card);outline:none}
+#stops .no{width:24px;height:24px;border-radius:50%;background:light-dark(#3b1f4f,#f0d9ff);color:light-dark(#fff,#1d1424);font:700 12px/24px "Noto Sans JP",sans-serif;text-align:center;margin-top:2px}
+#stops b{font-weight:500}#stops .d{color:var(--mute);font-size:13.5px;margin-left:10px;white-space:nowrap}
+#stops li p{margin:2px 0 0;font-size:14.5px;line-height:1.55}
+#stops .rn{font-size:13px;color:var(--mute);margin:8px 0 0}
+.people{max-width:1320px;margin:0 auto;padding:6px max(4vw,16px) 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13.5px;color:var(--mute)}
+.people:empty{display:none}
+.people button{min-height:44px;padding:4px 14px;border-radius:999px;border:1px solid light-dark(#3b1f4f,#f0d9ff);background:var(--card);color:var(--ink);font-size:14px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2}
+.people button small{font-size:11.5px;color:var(--mute)}
+.strip .pp{display:block;font-size:11px;color:light-dark(#3b1f4f,#e9cff5)}
+.strip button[aria-current=true] .pp{color:inherit}
+</style>
+<div class="people" id="people"></div>
+<nav class="tl" aria-label="時代"><div class="strip" id="strip"></div></nav>
+<style>
+footer{max-width:1320px;margin:0 auto;padding:10px max(4vw,16px) 36px;font-size:13.5px;color:var(--mute)}
+footer details{max-width:78ch}footer summary{cursor:pointer;color:var(--ink);padding:8px 0;min-height:44px;display:flex;align-items:center}
+footer p{margin:6px 0}footer a{color:inherit}
+</style>
+<footer><details><summary>この地図について(精度と出典)</summary>
+<p><b>領域は概略である。</b>王朝の範囲は一般的な歴史地図をもとに Claude が手で描いた輪郭を、実際の陸地の形で切り抜いたもの。前近代の国家には現代のような線の国境はなく、境界は年ごとに動き、辺境では支配の濃淡があった。線の細部は推測を含むものとして見てほしい。</p>
+<p>朱は王朝の直接の支配、斜線は都護府や服属国など間接的な支配・影響、赤の斜線は失われた地域を表す。各時代の地図は「地図は」に示した一時点のもの。</p>
+<p>海岸線・河川・現在の国境は <a href="https://www.naturalearthdata.com/">Natural Earth</a>(パブリックドメイン)の1:5000万データによる。現在の国境はその実効支配線で、係争地を含む。</p>
+<p>キーボード: ← → で時代を移動、スペースで再生/停止。</p></details></footer>

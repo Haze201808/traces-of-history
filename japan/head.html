@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>日本の人物の足跡</title>
+<meta name="claude:search" content="坂本龍馬・土方歳三・勝海舟・西郷隆盛・高杉晋作・吉田松陰・桂小五郎・久坂玄瑞・大久保利通・陸奥宗光の10人と、『おくのほそ道』の松尾芭蕉が、どこを旅し、戦い、どこで最期を迎えたかを日本地図でたどるページ。芭蕉は句を詠んだ場所と句を添える。人物を選ぶと足跡が線で描かれ、再生すると出来事を追って順に進む。年を動かすと、その年に10人がどこにいたかが地図に並ぶ。和紙の歴史地図のような見た目。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 歴史好きのための落ち着いた地図帳。人物の動きが主役
+   IDEA: 和紙の日本地図に、5人の足跡を色の糸で縫っていく
+   PICTURE: 縦に長い日本地図。選んだ人物の道筋と番号、再生で進む点。年で見ると5人の居場所が並ぶ
+   COLOUR and TYPE: 和紙(夜は墨)の地、人物ごとの5色。Noto Serif JP + Noto Sans JP
+   LAYOUT: 左に地図、右に人物と出来事の一覧。狭い画面では縦に積む */
+:root{color-scheme:light dark;
+--bg:light-dark(#efe8d8,#101417);--ink:light-dark(#1f1b16,#ebe4d4);--mute:light-dark(#6c6355,#9d9686);
+--sea:light-dark(#d5dcd7,#0f1a20);--land:light-dark(#e8dec6,#28261f);--edge:light-dark(#c4b698,#3f3b33);--other:light-dark(#ddd5c2,#1d1d1a);
+--line:light-dark(rgba(31,27,22,.16),rgba(235,228,212,.14));--card:light-dark(#f7f2e7,#171c20);--han:light-dark(rgba(150,90,40,.12),rgba(230,170,110,.10))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.sf{font-family:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{max-width:1400px;margin:0 auto;padding:18px max(3vw,14px) 8px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 20px}
+h1{margin:0;font-size:clamp(24px,3.4vw,34px);line-height:1.15;font-weight:700}
+header p{margin:0;font-size:14px;color:var(--mute)}
+.tabs{display:flex;gap:4px;max-width:1400px;margin:0 auto;padding:4px max(3vw,14px) 10px}
+.tabs button{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:15px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<header><h1 class="sf">日本の人物の足跡</h1><p>幕末・明治の10人と、江戸の旅人・松尾芭蕉</p></header>
+<div class="tabs" role="group" aria-label="見かた"><button id="mP" aria-pressed="true">人物で見る</button><button id="mY" aria-pressed="false">年で見る(幕末・明治)</button></div>
+<style>
+.main{max-width:1400px;margin:0 auto;padding:0 max(3vw,14px);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px 28px;align-items:start}
+.fig{position:sticky;top:10px;aspect-ratio:1000/919;max-height:calc(100vh - 20px);border-radius:8px;overflow:hidden;background:var(--sea);border:1px solid var(--line)}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pref{fill:var(--land);stroke:var(--edge);stroke-width:.6;vector-effect:non-scaling-stroke}
+.pref.han{fill:light-dark(#e3d0ac,#33291c)}
+#map text{font-family:"Noto Serif JP",serif;paint-order:stroke;stroke:var(--sea);stroke-linejoin:round}
+.hanl{fill:light-dark(#8a5a2a,#d9a874)}.geo{fill:var(--mute)}
+.rl{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.halo{fill:none;stroke:var(--card);stroke-opacity:.85;stroke-linecap:round;stroke-linejoin:round}
+.playing .rl{opacity:.3}
+.prog{fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round}
+.st{cursor:pointer}.st circle{stroke:var(--card)}.st text{stroke:none!important;fill:#fff;font-weight:700;font-family:"Noto Sans JP",sans-serif;pointer-events:none}
+.mk{fill:light-dark(#e8b33a,#ffcf5a);stroke:var(--ink)}
+.pl{font-weight:700}
+#cap{position:absolute;left:10px;right:10px;bottom:10px;max-width:420px;background:color-mix(in srgb,var(--card) 95%,transparent);border:1px solid var(--line);border-radius:10px;padding:10px 14px;box-shadow:0 6px 20px rgba(0,0,0,.16);font-size:14px;line-height:1.55}
+#cap[hidden]{display:none}#cap b{font:700 17px "Noto Serif JP",serif}#cap span{color:var(--mute);font-size:13px;margin-left:8px}#cap p{margin:4px 0 0}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.fig{position:relative;top:0;max-height:none}}
+</style>
+<div class="main"><div class="fig" id="fig"><svg id="map" viewBox="0 0 1000 919" role="img" aria-label="幕末の日本地図">
+<path id="others" fill="var(--other)" stroke="var(--edge)" stroke-width=".5" vector-effect="non-scaling-stroke"/>
+<path id="grat" fill="none" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/>
+<g id="prefs"></g><g id="labels"></g><g id="faint"></g><g id="route"></g><g id="people"></g>
+</svg><div id="cap" hidden></div></div>
+<style>
+.side h2{margin:0;font-size:clamp(28px,3.6vw,40px);line-height:1.1;font-weight:700}
+.side h2 small{font-size:15px;font-weight:500;color:var(--mute);margin-left:10px}
+.who{display:grid;gap:8px;margin:0 0 14px}.wg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.wg>span{font-size:13px;color:var(--mute);width:100%}
+.hk{color:light-dark(#2f4f6a,#a9cbe6)}.hk em{font-style:normal;font-size:11.5px;border:1px solid currentColor;border-radius:4px;padding:0 5px;margin-right:6px}
+#cap .hk{font-family:"Noto Serif JP",serif}
+.who button{min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-size:15px;display:flex;align-items:center;gap:8px}
+.who button i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.who button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.life{margin:4px 0 0;color:var(--mute);font-size:15px}
+.intro{margin:8px 0 12px;font-size:16px}
+.play{min-height:46px;padding:0 20px;border-radius:999px;border:0;color:#fff;font-size:15px;font-weight:500;margin:0 0 10px}
+ol.stops{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+ol.stops li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:7px 8px;border-radius:8px}
+ol.stops li.on,ol.stops li:focus{background:var(--card);outline:none}
+ol.stops .no{width:26px;height:26px;border-radius:50%;color:#fff;font:700 12px/26px "Noto Sans JP",sans-serif;text-align:center;margin-top:1px}
+ol.stops b{font-weight:500}ol.stops .d{color:var(--mute);font-size:13.5px;margin-left:10px;white-space:nowrap}
+ol.stops p{margin:2px 0 0;font-size:14.5px;line-height:1.6}
+#yearBox[hidden],#personBox[hidden],.who[hidden]{display:none}
+.yr{display:flex;align-items:baseline;gap:12px}.yr output{font:700 clamp(40px,6vw,56px)/1 "Noto Serif JP",serif;font-variant-numeric:tabular-nums}
+.yr span{color:var(--mute)}
+.slider{display:flex;align-items:center;gap:10px;margin:10px 0 14px}
+.slider input{flex:1;accent-color:var(--ink);height:32px}
+.slider button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);flex:none}
+.evs{display:grid;gap:8px}
+.ev{display:grid;grid-template-columns:12px minmax(0,1fr);gap:10px;padding:8px 10px;border-radius:8px;background:var(--card)}
+.ev i{width:12px;height:12px;border-radius:50%;margin-top:7px}
+.ev b{font-weight:700}.ev .pl2{color:var(--mute);font-size:13.5px;margin-left:8px}.ev p{margin:2px 0 0;font-size:14.5px}
+.ev.gone{opacity:.55}
+</style>
+<div class="side">
+ <div class="who" id="who" aria-label="人物"></div>
+ <div id="personBox" aria-live="polite"><h2 class="sf" id="pname"></h2><p class="life" id="plife"></p><p class="intro" id="pintro"></p><button class="play" id="pplay">▶ 足跡を再生</button><ol class="stops" id="stops"></ol></div>
+ <div id="yearBox" hidden><div class="yr"><output id="yv">1866</output><span id="yw"></span></div>
+  <div class="slider"><button id="yplay" aria-label="年を進めて再生">▶</button><input id="ys" type="range" min="1853" max="1899" step="1" value="1866" aria-label="年"></div>
+  <div class="evs" id="evs" aria-live="polite"></div></div>
+</div></div>
+<style>
+footer{max-width:1400px;margin:0 auto;padding:22px max(3vw,14px) 36px;font-size:13.5px;color:var(--mute)}
+footer details{max-width:80ch}footer summary{cursor:pointer;color:var(--ink);min-height:44px;display:flex;align-items:center}footer p{margin:6px 0}footer a{color:inherit}
+</style>
+<footer><details><summary>この地図について(精度と出典)</summary>
+<p><b>足跡は主な出来事の地点を結んだ概略である。</b>実際の道筋(街道や航路)を細かく追ったものではなく、地点の間の線は移動の向きを示す目安にすぎない。海路は点線で示した。年は西暦の年で示し、月は旧暦と新暦のずれがあるため細かく書いていない。</p>
+<p>「年で見る」は、その年に起きた最後の出来事の場所を、その人物の居場所として表示している。1年の間に何度も移動している場合もある。元号は年の途中で改まることがあり、ここではその年に始まった元号で示した。</p>
+<p>芭蕉の『おくのほそ道』の日付は旧暦で示した(新暦ではおよそ1か月あと)。句の現代語訳は意味をとった大意である。</p>
+<p>年齢は満年齢で示した。海外での出来事(岩倉使節団、北京での交渉など)は、地図の端に「地図外」として置いた。</p>
+<p>「船中八策」は龍馬の作とされてきたが、原本が残っておらず、後世の創作とみる研究者もいる。</p>
+<p>背景は現在の都道府県で、色を付けた県は薩摩・長州・土佐・肥前の各藩のおおよその位置を示す(藩の範囲と県の範囲は一致しない)。地図データは <a href="https://www.naturalearthdata.com/">Natural Earth</a>(パブリックドメイン)による。</p></details></footer>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>植民地帝国の移り変わり</title>
+<meta name="claude:search" content="1550年頃から現在まで、スペイン・ポルトガル・イギリス・フランス・オランダなどの植民地が世界地図の上でどう広がり、どう独立していったかをたどるページ。年表で時代を切り替えると各国の色が塗り替わり、国のボタンで一国だけを強調したり、地域ごとに拡大したりできる。時代ごとの植民地の面積の棒グラフ付き。紙の歴史地図帳のような世界地図。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@500;700&family=Noto+Sans+JP:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 静かな歴史地図帳。地図が主役、説明は短く
+   IDEA: 世界地図の図版に、列強ごとの色を刷り重ねていく
+   PICTURE: 画面幅いっぱいの世界地図。時代を移ると色が塗り替わり、小さな拠点は点で残る
+   COLOUR and TYPE: 紙(夜は墨)の地に列強の色。Noto Serif JP + Noto Sans JP
+   LAYOUT: 小さな題、地図、操作の帯、説明と面積の棒、年表 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ede6d6,#101417);--ink:light-dark(#1f1b16,#ebe4d4);--mute:light-dark(#6c6355,#9d9686);
+--sea:light-dark(#d6dcd6,#111b21);--land:light-dark(#e6dcc4,#28261f);--edge:light-dark(#bdb095,#3e3b33);
+--line:light-dark(rgba(31,27,22,.16),rgba(235,228,212,.14));--card:light-dark(#f6f1e6,#171c20);--acc:light-dark(#1f1b16,#ebe4d4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.sf{font-family:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 20px;padding:18px max(3vw,14px) 10px;max-width:1400px;margin:0 auto}
+h1{margin:0;font-size:clamp(22px,3.2vw,32px);line-height:1.15;font-weight:700;text-wrap:balance}
+header p{margin:0;font-size:14px;color:var(--mute)}
+</style>
+<header><h1 class="sf">植民地帝国の移り変わり</h1><p>大航海時代(1550頃)から現在まで、9つの時点</p></header>
+<style>
+.wrap{max-width:1400px;margin:0 auto;padding:0 max(3vw,14px)}
+.fig{position:relative;aspect-ratio:1000/435;border-radius:6px;overflow:hidden;background:var(--bg);border:1px solid var(--line);touch-action:manipulation}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.u{stroke:var(--edge);stroke-width:.6;vector-effect:non-scaling-stroke;fill:var(--land);transition:fill .6s,opacity .5s}
+.u.pc{fill:none;stroke:none}
+.u.on{stroke:var(--card);stroke-width:.8}
+.u.m{stroke:var(--ink);stroke-opacity:.7;stroke-width:1.1}
+.u.dim{opacity:.16}
+.dot{stroke:var(--card);vector-effect:non-scaling-stroke;stroke-width:1.2;transition:opacity .5s}
+.dot.dim{opacity:.12}
+#tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font-size:13px;line-height:1.4;box-shadow:0 4px 14px rgba(0,0,0,.18);max-width:240px;z-index:2}
+#tip b{display:block;font-size:14px}
+@media(max-width:600px){.fig{aspect-ratio:auto;height:62vw}}
+</style>
+<div class="wrap"><div class="fig" id="fig"><svg id="map" viewBox="0 0 1000 435" role="img" aria-label="植民地の世界地図">
+<defs id="defs"></defs>
+<path id="ocean" fill="var(--sea)"/>
+<path id="grat" fill="none" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/>
+<g id="base"></g><g id="pcs"></g><g id="dots"></g>
+</svg><div id="tip" hidden></div></div></div>
+<style>
+.bar{max-width:1400px;margin:0 auto;padding:10px max(3vw,14px) 0;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between}
+.grp{display:flex;flex-wrap:wrap;gap:4px}
+.grp button{min-height:40px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13.5px;display:flex;align-items:center;gap:7px}
+.grp button i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.grp button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grp button.off{opacity:.45}
+.key{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.key span{display:flex;align-items:center;gap:6px}.key i{display:inline-block;width:16px;height:11px;border-radius:2px}
+</style>
+<div class="bar"><div class="grp" id="regions" aria-label="地域"></div><div class="key" id="key"></div></div>
+<div class="bar" style="padding-top:8px"><div class="grp" id="powers" aria-label="国を強調"></div></div>
+<style>
+.panel{max-width:1400px;margin:0 auto;padding:18px max(3vw,14px) 6px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px 40px;align-items:start}
+.panel h2{margin:0;font-size:clamp(28px,4vw,42px);line-height:1.08;font-weight:700}
+.meta{margin:6px 0 0;font-size:15px;color:var(--mute)}.meta b{color:var(--ink);font-weight:500}
+#text{margin:10px 0 0;font-size:16.5px;max-width:66ch}
+#note{margin:8px 0 0;font-size:13.5px;color:var(--mute);max-width:66ch}#note:empty{display:none}
+.nav{display:flex;gap:6px;margin-top:14px}
+.nav button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:18px}
+.nav #play{width:auto;padding:0 20px;border-radius:999px;background:var(--ink);color:var(--bg);border:0;font-size:15px}
+.nav button:disabled{opacity:.35}
+.areas h3{margin:4px 0 8px;font-size:15px;font-weight:500}
+.areas h3 small{color:var(--mute);font-weight:400;font-size:13px;margin-left:6px}
+.row{display:grid;grid-template-columns:7.2em minmax(0,1fr) 5.2em;align-items:center;gap:8px;font-size:14px;margin:3px 0}
+.row .tr{height:14px;background:var(--line);border-radius:3px;overflow:hidden}
+.row .tr div{height:100%;border-radius:3px;transition:width .6s}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mute)}
+.areas p{font-size:12.5px;color:var(--mute);margin:8px 0 0}
+@media(max-width:760px){.panel{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="panel"><div aria-live="polite"><h2 class="sf" id="name"></h2><p class="meta">地図は <b id="at"></b></p><p id="text"></p><p id="note"></p>
+<div class="nav"><button id="prev" aria-label="前の時代">←</button><button id="play">▶ 再生</button><button id="next" aria-label="次の時代">→</button></div></div>
+<div class="areas"><h3>植民地の面積<small>本国を除く・万km²</small></h3><div id="rows"></div><p>地図の塗り分けから計算した概算。領有の主張だけの地域や保護国・自治領も含む。</p></div></section>
+<style>
+.tl{max-width:1400px;margin:0 auto;padding:10px max(3vw,14px) 6px}
+.strip{position:relative;display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px}
+.strip button{scroll-snap-align:center;flex:1 0 auto;min-width:96px;min-height:56px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);text-align:left;line-height:1.25}
+.strip button b{display:block;font:700 15px "Noto Serif JP",serif}
+.strip button span{font-size:12px;color:var(--mute);white-space:nowrap}
+.strip button[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.strip button[aria-current=true] span{color:var(--bg);opacity:.8}
+footer{max-width:1400px;margin:0 auto;padding:10px max(3vw,14px) 36px;font-size:13.5px;color:var(--mute)}
+footer details{max-width:80ch}footer summary{cursor:pointer;color:var(--ink);min-height:44px;display:flex;align-items:center}
+footer p{margin:6px 0}footer a{color:inherit}
+</style>
+<nav class="tl" aria-label="時代"><div class="strip" id="strip"></div></nav>
+<footer><details><summary>この地図について(精度と出典)</summary>
+<p><b>帰属は現在の国・州の単位で近似している。</b>植民地の境界は現在の国境とは一致しないことが多い。そのため、各時代に「その国の大部分がどの列強の支配下にあったか」で現在の国や州を塗り分け、一部だけの支配は Claude が描いた概略の範囲で示した。細部は推測を含む。</p>
+<p>前近代の植民地は、多くが沿岸の拠点や主張だけの範囲で、内陸の先住民社会には支配が及んでいなかった。塗られた範囲がそのまま実際の支配を意味するわけではない。小さな島や拠点は点で示した。</p>
+<p>ロシア・清・オスマンなど陸続きに広がった帝国は対象外としている(ロシア領アラスカを除く)。</p>
+<p>国境・海岸線は <a href="https://www.naturalearthdata.com/">Natural Earth</a>(パブリックドメイン)による。図法は正積のイコールアース図法で、面積の棒グラフも地図の形から計算した。</p>
+<p>キーボード: ← → で時代を移動。</p></details></footer>
