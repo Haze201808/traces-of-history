@@ -77,7 +77,7 @@ function apply(){
   const rg=$('route');
   for(const p of rg.querySelectorAll('.halo'))p.setAttribute('stroke-width',((p.classList.contains('cl')?(+p.dataset.i===hi?6.5:4.5):6)*u).toFixed(2));
   const dash=m=>m==='sea'||m==='dash'?`${(6*u).toFixed(2)} ${(5*u).toFixed(2)}`:'none';
-  for(const p of rg.querySelectorAll('.rl')){const w=p.classList.contains('cl')?(p.dataset.m==='move'?1.6:+p.dataset.i===hi?3.6:2.2):2.8;p.setAttribute('stroke-width',(w*u).toFixed(2));p.setAttribute('stroke-dasharray',dash(p.dataset.m))}
+  for(const p of rg.querySelectorAll('.rl')){const w=p.classList.contains('cl')?(p.dataset.m==='move'?1.6:+p.dataset.i===hi?3.6:2.2):p.dataset.m==='dash'?1.6:2.8;p.setAttribute('stroke-width',(w*u).toFixed(2));p.setAttribute('stroke-dasharray',dash(p.dataset.m))}
   for(const p of rg.querySelectorAll('.rv')){p.setAttribute('stroke-width',((rg.classList.contains('done')?3.2:2.6)*u).toFixed(2));p.setAttribute('stroke-dasharray',dash(p.dataset.m))}
   const pg=rg.querySelector('.prog');if(pg)pg.setAttribute('stroke-width',(4*u).toFixed(2));
   const mk=rg.querySelector('.mk');if(mk)mk.setAttribute('r',(RP.L>0?7.5*u:0).toFixed(2)),mk.setAttribute('stroke-width',(2.2*u).toFixed(2));
@@ -248,7 +248,8 @@ function timeline(p){const st=p.stops,tl=[{x:st[0].p[0],y:st[0].p[1],t:ARR(st[0]
     for(let k=1;k<poly.length;k++)tl.push({x:poly[k][0],y:poly[k][1],t:dep+dur*(L?c[k]/L:1),i:k===poly.length-1?j:j-1,u,m:s.m})}
   return tl}
 const TLS=D.people.map(p=>p.group==='baku'?timeline(p):null);
-const deadAt=p=>{const l=p.stops[p.stops.length-1];return Math.floor(l.y)===p.death?l.y:p.death+.5};
+// m が dash の地点(没後の埋葬地など)は本人の移動ではないので、亡くなった時期の判定から外す
+const deadAt=p=>{const ls=p.stops.filter(s=>s.m!=='dash'),l=ls[ls.length-1];return Math.floor(l.y)===p.death?l.y:p.death+.5};
 function lerpTL(tl,T){let k=0;while(k<tl.length-1&&tl[k+1].t<=T)k++;if(k===tl.length-1)return{x:tl[k].x,y:tl[k].y,k,f:0};
   const a=tl[k],b=tl[k+1],f=(T-a.t)/((b.t-a.t)||1);return{x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,k,f}}
 // T の時点の居場所。null は生まれる前
