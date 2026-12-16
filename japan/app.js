@@ -210,7 +210,7 @@ function drawYear(){
     // その年までの足跡を薄く
     const cc=pcol(p,year+.5),sx=stanceChip(p,year+.5);
     const P=PATHS[i],k=P.stopAt[w.i];if(!w.dead)fa.append(el('path',{d:dstr(P.pts.slice(0,k+1)),fill:'none',stroke:cc,'stroke-opacity':.35,'stroke-linecap':'round','stroke-linejoin':'round'}));
-    out.push(`<div class="ev${w.dead?' gone':''}"><i style="background:${cc}"></i><div><b>${esc(p.n)}</b><span class="pl2">${esc(w.dead?'すでに亡くなっている':w.s.n+'(' +w.s.d+')')}</span>${w.dead?'':sx}${w.dead?'':`<p>${esc(w.s.t)}</p>`}</div></div>`);
+    out.push(`<div class="ev${w.dead?' gone':''}"><i style="background:${cc}"></i><div><b>${esc(p.n)}</b><span class="pl2">${esc(w.dead?gone(p):w.s.n+'(' +w.s.d+')')}</span>${w.dead?'':sx}${w.dead?'':`<p>${esc(w.s.t)}</p>`}</div></div>`);
     if(w.dead)return;
     const c=el('circle',{cx:w.s.p[0],cy:w.s.p[1],fill:cc,stroke:'var(--card)','data-px':w.s.p[0],'data-py':w.s.p[1]});
     const tx=Object.assign(el('text',{class:'pl','data-s':'1',fill:cc}),{textContent:p.n});
@@ -238,6 +238,8 @@ function setColorBy(v){colorBy=v;for(const b of $('colorBox').querySelectorAll('
 // 地点の間の移動は、着いた時期の直前に、道のりに応じた短い期間(江戸〜京都でおよそ半月)で動かす
 // 移動の時期が年までしか分からない区間と、着いてから1年以上たって所在がはっきりしない時期は、点線・薄い点で示す
 const ARR=s=>s.y1??s.y,sure=s=>s.q==='d'||s.q==='m';
+// 組織(新選組など)は「亡くなった」でなく「解散した」と書く
+const gone=p=>p.org?'すでに解散している':'すでに亡くなっている';
 const BAKU=D.people.map((p,i)=>i).filter(i=>D.people[i].group==='baku');
 function timeline(p){const st=p.stops,tl=[{x:st[0].p[0],y:st[0].p[1],t:ARR(st[0]),i:0,u:0,m:''}];
   for(let j=1;j<st.length;j++){const s=st[j],a=st[j-1],poly=[a.p,...s.via,s.p],c=cumOf(poly),L=c[c.length-1],arr=ARR(s),prev=tl[tl.length-1].t;
@@ -290,9 +292,9 @@ function drawMulti(){
   const T=mT(),[lab,wr]=mlabel(T);$('mv').textContent=lab;$('mw').textContent=wr;
   const g=$('people'),tr=$('trails'),eg=$('evg');g.innerHTML='';tr.innerHTML='';eg.innerHTML='';const out=[];
   for(const i of[...msel].sort((a,b)=>a-b)){const p=D.people[i],w=at(i,T),cc=pcol(p,T);
-    if(!w){out.push(`<div class="ev gone"><i style="background:${cc}"></i><div><b>${esc(p.n)}</b><span class="pl2">まだ生まれていない</span></div></div>`);continue}
+    if(!w){out.push(`<div class="ev gone"><i style="background:${cc}"></i><div><b>${esc(p.n)}</b><span class="pl2">${p.org?'まだできていない':'まだ生まれていない'}</span></div></div>`);continue}
     const hn=`<span class="pl2">${esc(p.han||'')}${p.hn?'('+esc(p.hn)+')':''}</span>`;
-    if(w.dead){out.push(`<div class="ev gone"><i style="background:${cc}"></i><div><b>${esc(p.n)}</b>${hn}<p>すでに亡くなっている(${esc(p.life)})</p></div></div>`);continue}
+    if(w.dead){out.push(`<div class="ev gone"><i style="background:${cc}"></i><div><b>${esc(p.n)}</b>${hn}<p>${gone(p)}(${esc(p.life)})</p></div></div>`);continue}
     // それまでの足跡: 選んだ範囲の始めから今まで。時期のはっきりしない区間は点線
     const tl=TLS[i],t0=Math.max(mrange[0],tl[0].t);
     if(T>t0){const r0=lerpTL(tl,t0),pts=[[r0.x,r0.y,0,'']];for(const q of tl)if(q.t>t0&&q.t<T)pts.push([q.x,q.y,q.u,q.m]);
