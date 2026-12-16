@@ -9,7 +9,7 @@
 | 中国の王朝と国境の移り変わり | https://claude.ai/artifact/F8ZZWJrNyAp4YdieM8tBTS | 726e36b5-cf35-4a7c-9832-9dd5a5a81f0d | 公開中 | 殷〜現在の20時代。玄奘・李白・杜甫・マルコ・ポーロの足取り |
 | フランスの国境の移り変わり | https://claude.ai/artifact/AvwiJf4UpTeePH6uZbTEAo | 506a62a3-8061-4f7c-b2bf-0cce070b26bc | 公開中 | フランク王国〜現在の15時代。ジャンヌ・ダルクの足取り |
 | 植民地帝国の移り変わり | https://claude.ai/artifact/9SdL4E1jMrXpdUc4yHopwp | 445d177f-9e3a-46ba-8299-6d00d541b677 | 非公開 | 1550年頃〜現在の9時点。列強ごとの強調と面積の棒グラフ |
-| 日本の人物の足跡 | https://claude.ai/artifact/WKvsRm8uog1HsszUvB47i6 | ed7d9b72-7471-496a-b8cf-d43274e0589f | 公開中 | 幕末・明治の14人と松尾芭蕉・伊能忠敬。「年で見る」つき |
+| 日本の人物の足跡 | https://claude.ai/artifact/WKvsRm8uog1HsszUvB47i6 | ed7d9b72-7471-496a-b8cf-d43274e0589f | 公開中 | 幕末・明治の14人と松尾芭蕉・伊能忠敬。「年で見る」と、複数人を月ごとに動かす「同時に見る」つき |
 
 最初に参考にした Deep Time(地質シミュレーター)は組織外の作者のものなので、シリーズには含めず、自分のサイトにも載せない。
 
@@ -37,7 +37,7 @@ history-maps/
   china/    build.py, head.html, libai_era.json, dufu_era.json
   france/   build.py, head.html
   colonial/ build.py, head.html, app.js
-  japan/    build.py, head.html, app.js
+  japan/    build.py, meta.py(藩・立場・出来事・セット), head.html, app.js
   site/     公開用のHTML(そのまま静的ホスティングに置ける)
 ```
 
@@ -104,6 +104,22 @@ people[]: {id, n, yomi, life, death, group: baku|edo, c, cd, intro,
 ```
 
 `kind: coast` の人物(伊能忠敬)は、地点の間を線で結ばず、各地点の `cl` に入れた海岸線だけを描く。再生すると地点ごとに説明を出し、その回の海岸線を描き足して、最後の地点で全体を強調する。`solid` は本人の測量、`dash` は他の人による補完、`move` は控えめな移動線である。海岸線は build.py の `coast()`(2地点の間を切り出す)・`loop()`(島を一周)・`lake()` で、背景と同じ Natural Earth の形から作る。容量を抑えるため座標は整数に丸めている。
+
+幕末の人物(group が baku)には、`japan/meta.py` から次の値が加わる(2026-12-16 に合意した形)。
+
+```
+people[]: {..., han: 藩(固定で1つ。脱藩者は出身藩), hn: 補足(「1862年に脱藩」など、省略可),
+  pos: [[年, 立場の記号], ...]   // その年から次の値まで。年の途中で大きく変わった場合だけ小数の年
+  stops[]: {..., q: d|m|r(省略は y=年まで), y1: 幅の始まり, y2: 幅の終わり}}
+stances[]: [記号, 名前, 色, 暗い地の色]   // bf 幕府・佐幕 / kb 公武合体・公議政体 / sj 尊王攘夷 / tb 倒幕 / sf 新政府 / hs 反政府 / nt 中立・在野
+events[]: {id, n, y, y2(幅があるとき), d: 表示する日付, pl: 地名, p: [x,y], t: 説明, who: [人物id]}
+sets[]: {id, n, who: [人物id], todo: [まだいない人物・組織], t0, t1: 再生の範囲, note}
+```
+
+- 地点の時期 `y` は新暦(西暦)の年の小数にする。日付まで分かれば `q: d`、月までなら `q: m`、年しか分からなければ省略する。表示が「1854〜58年」のような幅の地点は build.py が自動で `q: r` と `y1`・`y2` を付ける。
+- 「同時に見る」は月送りで再生する。年までしか分からない地点への移動と、着いてから1年以上たった時期は、点線と薄い点で「所在がはっきりしない」と示す。
+- 立場は大まかな分類で解釈を含むので、ページの注記にそう書く。出来事には重要度を付けず、関わった人物を紐づける(選んだ人物に関わる出来事だけ名前つきで強く出す)。
+- セットにまだいない人物・組織は `todo` に書くと、画面に「準備中」と出る。人物を足したら `who` に移す。
 
 `death` は「年で見る」で亡くなったかどうかの判定に使う。`group` が `baku` の人物だけが「年で見る」に出る。新しい時代の人物(戦国など)を足すときは新しい group を作る。
 

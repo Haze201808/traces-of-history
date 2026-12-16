@@ -72,8 +72,8 @@ function zoomTo(to){target=to;const from=vb.slice(),t0=performance.now(),dur=RM?
 function apply(){
   svg.setAttribute('viewBox',vb.map(v=>v.toFixed(1)).join(' '));
   const u=vb[2]/(svg.clientWidth||1000),base=svg.clientWidth<520?12:13.5;
-  for(const t of svg.querySelectorAll('#labels text,#people text')){t.setAttribute('font-size',(+t.dataset.s*base*u).toFixed(2));t.setAttribute('stroke-width',(3*u).toFixed(2))}
-  layoutPeople(u);
+  for(const t of svg.querySelectorAll('#labels text,#people text,#evg text')){t.setAttribute('font-size',(+t.dataset.s*base*u).toFixed(2));t.setAttribute('stroke-width',(3*u).toFixed(2))}
+  applyMulti(u);layoutPeople(u);
   const rg=$('route');
   for(const p of rg.querySelectorAll('.halo'))p.setAttribute('stroke-width',((p.classList.contains('cl')?(+p.dataset.i===hi?6.5:4.5):6)*u).toFixed(2));
   const dash=m=>m==='sea'||m==='dash'?`${(6*u).toFixed(2)} ${(5*u).toFixed(2)}`:'none';
@@ -90,7 +90,7 @@ function apply(){
 const ovl=(a,b)=>Math.max(0,Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0))*Math.max(0,Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0));
 function layoutPeople(u){
   const g=$('people'),cs=[...g.querySelectorAll('circle')],ts=[...g.querySelectorAll('text')],ls=[...g.querySelectorAll('line')];
-  const lbs=[...LB.querySelectorAll('text')];for(const t of lbs)t.removeAttribute('opacity');
+  const lbs=[...LB.querySelectorAll('text'),...$('evg').querySelectorAll('text')];for(const t of lbs)t.removeAttribute('opacity');
   if(!cs.length)return;
   const it=cs.map((c,k)=>({c,t:ts[k],l:ls[k],x:+c.dataset.px,y:+c.dataset.py}));
   // 同じ地点の点は少しずらす
@@ -98,7 +98,7 @@ function layoutPeople(u){
   const groups=[];
   for(const a of it){const gr=groups.find(G=>G.some(b=>Math.hypot(a.x-b.x,a.y-b.y)<26*u));gr?gr.push(a):groups.push([a])}
   // 避けるもの: 藩名・地名(画面上の大きさ)と、人物の点
-  const pad=2*u,obs=lbs.map(t=>{const b=t.getBBox();return{t,w:t.classList.contains('hanl')?1:.6,x0:b.x-pad,y0:b.y-pad,x1:b.x+b.width+pad,y1:b.y+b.height+pad}});
+  const pad=2*u,obs=lbs.map(t=>{const b=t.getBBox();return{t,w:t.classList.contains('evl')?2:t.classList.contains('hanl')?1:.6,x0:b.x-pad,y0:b.y-pad,x1:b.x+b.width+pad,y1:b.y+b.height+pad}});
   const dots=it.map(a=>({x0:a.px-7*u,y0:a.py-7*u,x1:a.px+7*u,y1:a.py+7*u}));
   const fs=+ts[0].getAttribute('font-size')||13.5*u,lh=16*u,hh=fs*.62,placed=[];
   const V={x0:vb[0],y0:vb[1],x1:vb[0]+vb[2],y1:vb[1]+vb[3]};
@@ -125,7 +125,7 @@ function layoutPeople(u){
       if(lead){a.l.setAttribute('x1',a.px.toFixed(1));a.l.setAttribute('y1',a.py.toFixed(1));a.l.setAttribute('x2',(best.side>0?xr-3*u:xl+3*u).toFixed(1));a.l.setAttribute('y2',b.ly.toFixed(1));a.l.setAttribute('stroke-width',(1.2*u).toFixed(2))}
       else a.l.setAttribute('stroke-width','0')})}
   // それでも人物名と重なる藩名・地名は薄くして、人物名を読めるようにする
-  for(const o of obs)if(placed.some(b=>ovl(b,o)>0))o.t.setAttribute('opacity','.18');
+  for(const o of obs)if(!o.t.classList.contains('evl')&&placed.some(b=>ovl(b,o)>0))o.t.setAttribute('opacity','.18');
 }
 function hilite(i){hi=i;for(const li of $('stops').children)li.classList.toggle('on',+li.dataset.i===i);apply()}
 // --- 再生 ---
@@ -208,26 +208,140 @@ function drawYear(){
     if(p.group!=='baku')return;
     const w=where(p,year);if(!w)return;
     // その年までの足跡を薄く
-    const P=PATHS[i],k=P.stopAt[w.i];if(!w.dead)fa.append(el('path',{d:dstr(P.pts.slice(0,k+1)),fill:'none',stroke:col(p),'stroke-opacity':.35,'stroke-linecap':'round','stroke-linejoin':'round'}));
-    out.push(`<div class="ev${w.dead?' gone':''}"><i style="background:${col(p)}"></i><div><b>${esc(p.n)}</b><span class="pl2">${esc(w.dead?'すでに亡くなっている':w.s.n+'(' +w.s.d+')')}</span>${w.dead?'':`<p>${esc(w.s.t)}</p>`}</div></div>`);
+    const cc=pcol(p,year+.5),sx=stanceChip(p,year+.5);
+    const P=PATHS[i],k=P.stopAt[w.i];if(!w.dead)fa.append(el('path',{d:dstr(P.pts.slice(0,k+1)),fill:'none',stroke:cc,'stroke-opacity':.35,'stroke-linecap':'round','stroke-linejoin':'round'}));
+    out.push(`<div class="ev${w.dead?' gone':''}"><i style="background:${cc}"></i><div><b>${esc(p.n)}</b><span class="pl2">${esc(w.dead?'すでに亡くなっている':w.s.n+'(' +w.s.d+')')}</span>${w.dead?'':sx}${w.dead?'':`<p>${esc(w.s.t)}</p>`}</div></div>`);
     if(w.dead)return;
-    const c=el('circle',{cx:w.s.p[0],cy:w.s.p[1],fill:col(p),stroke:'var(--card)','data-px':w.s.p[0],'data-py':w.s.p[1]});
-    const tx=Object.assign(el('text',{class:'pl','data-s':'1',fill:col(p)}),{textContent:p.n});
-    const ln=el('line',{stroke:col(p),'stroke-opacity':.6});
+    const c=el('circle',{cx:w.s.p[0],cy:w.s.p[1],fill:cc,stroke:'var(--card)','data-px':w.s.p[0],'data-py':w.s.p[1]});
+    const tx=Object.assign(el('text',{class:'pl','data-s':'1',fill:cc}),{textContent:p.n});
+    const ln=el('line',{stroke:cc,'stroke-opacity':.6});
     g.append(ln,c,tx);
   });
-  $('evs').innerHTML=out.join('')||'<p>この年に登場する人物はいない。</p>';
+  $('evs').innerHTML=out.join('')||'<p>この年に登場する人物はいない。</p>';renderLegend();
   apply();
 }
 function setYPlay(on){clearInterval(ytimer);ytimer=0;$('yplay').textContent=on?'❚❚':'▶';
   if(on){if(+$('ys').value>=+$('ys').max)$('ys').value=1853;drawYear();ytimer=setInterval(()=>{const v=+$('ys').value;if(v>=+$('ys').max)return setYPlay(false);$('ys').value=v+1;drawYear()},1600)}}
+// --- 色分け(人物ごと/立場ごと) ---
+// 立場は年ごとの値(p.pos = [[年, 記号], ...])。その年から次の値の前の年まで続く。分類は大まかで、解釈を含む
+const ST=Object.fromEntries(D.stances.map(([k,n,c,cd])=>[k,{n,c,cd}]));
+const stanceAt=(p,T)=>{let k=null;for(const[y,s]of p.pos||[])if(T>=y)k=s;return k};
+const scol=k=>dark()?ST[k].cd:ST[k].c;
+let colorBy='p';
+const pcol=(p,T)=>colorBy==='s'?scol(stanceAt(p,T)||'nt'):col(p);
+function stanceChip(p,T){const k=stanceAt(p,T);if(!k)return'';return`<em class="sx" style="color:${scol(k)}">${esc(ST[k].n)}</em>`}
+function renderLegend(){const L=$('leg');L.hidden=colorBy!=='s';if(colorBy==='s')L.innerHTML=D.stances.map(([k,n])=>`<span><i style="background:${scol(k)}"></i>${esc(n)}</span>`).join('')}
+function setColorBy(v){colorBy=v;for(const b of $('colorBox').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.c===v);
+  if(mode==='y')drawYear();else if(mode==='m')drawMulti();renderLegend()}
+// --- 同時に見る(幕末は月送り) ---
+// 地点の時期 y は年の小数(新暦)。q は日付の精度: d=日、m=月、省略=年まで、r=幅(y1〜y2)
+// 地点の間の移動は、着いた時期の直前に、道のりに応じた短い期間(江戸〜京都でおよそ半月)で動かす
+// 移動の時期が年までしか分からない区間と、着いてから1年以上たって所在がはっきりしない時期は、点線・薄い点で示す
+const ARR=s=>s.y1??s.y,sure=s=>s.q==='d'||s.q==='m';
+const BAKU=D.people.map((p,i)=>i).filter(i=>D.people[i].group==='baku');
+function timeline(p){const st=p.stops,tl=[{x:st[0].p[0],y:st[0].p[1],t:ARR(st[0]),i:0,u:0,m:''}];
+  for(let j=1;j<st.length;j++){const s=st[j],a=st[j-1],poly=[a.p,...s.via,s.p],c=cumOf(poly),L=c[c.length-1],arr=ARR(s),prev=tl[tl.length-1].t;
+    const dur=Math.max(.004,Math.min((arr-prev)*.5,L/4000+.015)),dep=arr-dur,u=sure(s)?0:1;
+    tl.push({x:a.p[0],y:a.p[1],t:dep,i:j-1,u:0,m:''});
+    for(let k=1;k<poly.length;k++)tl.push({x:poly[k][0],y:poly[k][1],t:dep+dur*(L?c[k]/L:1),i:k===poly.length-1?j:j-1,u,m:s.m})}
+  return tl}
+const TLS=D.people.map(p=>p.group==='baku'?timeline(p):null);
+const deadAt=p=>{const l=p.stops[p.stops.length-1];return Math.floor(l.y)===p.death?l.y:p.death+.5};
+function lerpTL(tl,T){let k=0;while(k<tl.length-1&&tl[k+1].t<=T)k++;if(k===tl.length-1)return{x:tl[k].x,y:tl[k].y,k,f:0};
+  const a=tl[k],b=tl[k+1],f=(T-a.t)/((b.t-a.t)||1);return{x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,k,f}}
+// T の時点の居場所。null は生まれる前
+function at(pi,T){const p=D.people[pi],tl=TLS[pi];if(T<tl[0].t)return null;
+  if(T>deadAt(p))return{dead:true};
+  const r=lerpTL(tl,T),a=tl[r.k],b=tl[r.k+1];
+  if(b&&(a.x!==b.x||a.y!==b.y)){let j=r.k+1;while(tl[j].i!==undefined&&j<tl.length-1&&tl[j].i===a.i)j++;
+    return{x:r.x,y:r.y,moving:true,from:p.stops[a.i],to:p.stops[tl[j].i],unc:!!b.u}}
+  const s=p.stops[a.i],cov=s.q==='r'?T<=s.y2:T-ARR(s)<=1;
+  return{x:r.x,y:r.y,s,idx:a.i,unc:!cov,fresh:T-ARR(s)<.25}}
+let mset='satcho',msel=new Set(),mrange=[1853,1878.99],mtimer=0;
+const MMIN=1853*12,MMAX=1878*12+11;
+const mT=()=>(+$('ms').value+.5)/12;
+function useSet(id){const S=D.sets.find(s=>s.id===id);mset=id;
+  if(S){msel=new Set(S.who.map(w=>D.people.findIndex(p=>p.id===w)));mrange=[S.t0,S.t1]}
+  else{msel=new Set(BAKU);mrange=[1853,1878.99]}
+  $('ms').value=Math.floor(mrange[0]*12)}
+function mHash(){return mset?'set-'+mset:'with-'+[...msel].map(i=>D.people[i].id).join('.')}
+function mFromHash(h){
+  if(h==='together'||h==='set-all'){useSet('all');return true}
+  if(h.startsWith('set-')&&D.sets.some(s=>s.id===h.slice(4))){useSet(h.slice(4));return true}
+  if(h.startsWith('with-')){const ids=h.slice(5).split('.').map(x=>D.people.findIndex(p=>p.id===x&&p.group==='baku')).filter(i=>i>=0);
+    if(!ids.length)return false;mset=null;msel=new Set(ids);mrange=[1853,1878.99];return true}
+  return false}
+function renderMulti(){
+  $('msets').innerHTML=[...D.sets,{id:'all',n:'全員'}].map(S=>`<button data-s="${S.id}" aria-pressed="${S.id===mset}">${esc(S.n)}</button>`).join('');
+  $('mwho').innerHTML=BAKU.map(i=>{const p=D.people[i];return`<button data-i="${i}" aria-pressed="${msel.has(i)}"><i style="background:${col(p)}"></i>${esc(p.n)}</button>`}).join('');
+  const S=D.sets.find(s=>s.id===mset);
+  $('mnote').innerHTML=S?esc(S.note)+(S.todo?`<span class="todo">準備中: ${S.todo.map(esc).join('・')}</span>`:''):mset==='all'?'幕末・明治の全員を同時に動かす。名前が重なる場所では寄せて並べる。':'選んだ人物を同時に動かす。セットを選び直すか、人物を押して足し引きできる。';
+}
+function mBox(){const pts=[];const[t0,t1]=mrange;
+  for(const i of msel){const tl=TLS[i];for(const q of tl)if(q.t>=t0&&q.t<=t1)pts.push([q.x,q.y]);const r=lerpTL(tl,Math.max(t0,tl[0].t));pts.push([r.x,r.y])}
+  for(const e of D.events)if(e.who.some(w=>msel.has(D.people.findIndex(p=>p.id===w)))&&e.y<=t1&&(e.y2||e.y)>=t0)pts.push(e.p);
+  // 地図外(海外)の地点は枠に入れない
+  const inn=pts.filter(([x,y])=>x>5&&x<D.W-5&&y>5&&y<D.H-5);
+  return inn.length?bboxOf(inn,1.25,300):bboxOf([[D.jbox[0],D.jbox[1]],[D.jbox[0]+D.jbox[2],D.jbox[1]+D.jbox[3]]],1.02,0)}
+const linked=e=>e.who.some(w=>msel.has(D.people.findIndex(p=>p.id===w)));
+const evOn=(e,T)=>T>=e.y-1/24&&T<=(e.y2||e.y)+.25;
+function mlabel(T){const m=Math.floor(T*12+1e-6),Y=Math.floor(m/12);return[`${Y}年${m%12+1}月`,wareki(Y)]}
+function drawMulti(){
+  const T=mT(),[lab,wr]=mlabel(T);$('mv').textContent=lab;$('mw').textContent=wr;
+  const g=$('people'),tr=$('trails'),eg=$('evg');g.innerHTML='';tr.innerHTML='';eg.innerHTML='';const out=[];
+  for(const i of[...msel].sort((a,b)=>a-b)){const p=D.people[i],w=at(i,T),cc=pcol(p,T);
+    if(!w){out.push(`<div class="ev gone"><i style="background:${cc}"></i><div><b>${esc(p.n)}</b><span class="pl2">まだ生まれていない</span></div></div>`);continue}
+    const hn=`<span class="pl2">${esc(p.han||'')}${p.hn?'('+esc(p.hn)+')':''}</span>`;
+    if(w.dead){out.push(`<div class="ev gone"><i style="background:${cc}"></i><div><b>${esc(p.n)}</b>${hn}<p>すでに亡くなっている(${esc(p.life)})</p></div></div>`);continue}
+    // それまでの足跡: 選んだ範囲の始めから今まで。時期のはっきりしない区間は点線
+    const tl=TLS[i],t0=Math.max(mrange[0],tl[0].t);
+    if(T>t0){const r0=lerpTL(tl,t0),pts=[[r0.x,r0.y,0,'']];for(const q of tl)if(q.t>t0&&q.t<T)pts.push([q.x,q.y,q.u,q.m]);
+      const r1=lerpTL(tl,T),nx=tl[Math.min(r1.k+1,tl.length-1)];pts.push([w.x,w.y,nx.u,nx.m]);
+      let cur=null;for(let k=1;k<pts.length;k++){const key=pts[k][2]?'u':pts[k][3]==='sea'?'s':'l';
+        if(!cur||cur.key!==key){cur={key,a:[pts[k-1]]};tr.append(cur.e=el('path',{class:'tr','data-k':key,stroke:cc}))}
+        cur.a.push(pts[k]);cur.e.setAttribute('d',dstr(cur.a.map(q=>[q[0].toFixed(1),q[1].toFixed(1)])))}}
+    const c=el('circle',{cx:w.x,cy:w.y,fill:cc,stroke:'var(--card)','data-px':w.x,'data-py':w.y,class:w.unc?'unc':''});
+    const tx=Object.assign(el('text',{class:'pl'+(w.unc?' unc':''),'data-s':'1',fill:cc}),{textContent:p.n});
+    const ln=el('line',{stroke:cc,'stroke-opacity':.6});g.append(ln,c,tx);
+    const where=w.moving?`${w.from.n} → ${w.to.n}へ移動中${w.unc?'(時期は推定)':''}`:`${w.s.n}(${w.s.d})${w.unc?' ※この時期の所在ははっきりしない':''}`;
+    out.push(`<div class="ev${w.unc?' unc':''}"><i style="background:${cc}"></i><div><b>${esc(p.n)}</b>${hn}${stanceChip(p,T)}<p class="wh">${esc(where)}</p>${!w.moving&&w.fresh?`<p>${esc(w.s.t)}</p>`:''}</div></div>`)}
+  $('mst').innerHTML=out.join('')||'<p>人物を選ぶと、ここに今の居場所が出る。</p>';
+  // 出来事: 選んだ人物に関わるものは名前つきで強く、ほかは小さな印だけ
+  for(const e of D.events){if(!evOn(e,T))continue;const on=linked(e);
+    const d=el('rect',{class:'evd'+(on?' on':''),'data-x':e.p[0],'data-y':e.p[1]});const t=el('title',{});t.textContent=`${e.n}(${e.d})`;d.append(t);eg.append(d);
+    if(on)eg.append(Object.assign(el('text',{class:'evl','data-s':'.92','text-anchor':'end','data-x':e.p[0],'data-y':e.p[1]}),{textContent:e.n}))}
+  const evs=D.events.filter(e=>(!msel.size||linked(e))&&e.y<=mrange[1]&&(e.y2||e.y)>=mrange[0]);
+  $('mev').innerHTML=evs.map(e=>`<li><button data-e="${e.id}" class="${evOn(e,T)?'now':e.y>T?'fut':''}"><b>${esc(e.n)}</b><span>${esc(e.d)}・${esc(e.pl)}</span></button></li>`).join('')||'<li class="none">この範囲に、選んだ人物の関わる出来事はない。</li>';
+  renderLegend();apply();
+}
+function applyMulti(u){
+  for(const p of $('trails').querySelectorAll('path')){const k=p.dataset.k;p.setAttribute('stroke-width',((k==='u'?2.2:2.8)*u).toFixed(2));
+    p.setAttribute('stroke-dasharray',k==='u'?`${(.1*u).toFixed(2)} ${(5*u).toFixed(2)}`:k==='s'?`${(6*u).toFixed(2)} ${(5*u).toFixed(2)}`:'none')}
+  for(const r of $('evg').querySelectorAll('.evd')){const s=(r.classList.contains('on')?11:7)*u,x=+r.dataset.x,y=+r.dataset.y;
+    r.setAttribute('x',(x-s/2).toFixed(2));r.setAttribute('y',(y-s/2).toFixed(2));r.setAttribute('width',s.toFixed(2));r.setAttribute('height',s.toFixed(2));
+    r.setAttribute('transform',`rotate(45 ${x} ${y})`);r.setAttribute('stroke-width',(1.4*u).toFixed(2))}
+  // 近くの出来事が同時に起きているときは、名前を上に積む
+  const done=[];for(const t of $('evg').querySelectorAll('text')){const x=+t.dataset.x,y=+t.dataset.y,n=done.filter(q=>Math.abs(q[0]-x)<90*u&&Math.abs(q[1]-y)<30*u).length;done.push([x,y]);
+    t.setAttribute('x',(x-9*u).toFixed(1));t.setAttribute('y',(y-9*u-n*19*u).toFixed(1))}
+}
+// 再生: 1こまで1か月(明治に入った1870年以降は3か月)。範囲の終わりで止まる
+function setMPlay(on){clearInterval(mtimer);mtimer=0;$('mplay').textContent=on?'❚❚':'▶';$('mplay').setAttribute('aria-label',on?'一時停止':'月を進めて再生');
+  if(!on)return;const end=Math.floor(mrange[1]*12);if(+$('ms').value>=end)$('ms').value=Math.floor(mrange[0]*12);drawMulti();
+  mtimer=setInterval(()=>{const v=+$('ms').value;if(v>=end)return setMPlay(false);$('ms').value=Math.min(end,v+(v>=1870*12?3:1));drawMulti()},RM?900:520)}
+$('ms').min=MMIN;$('ms').max=MMAX;
+$('ms').addEventListener('input',()=>{setMPlay(false);drawMulti()});$('mplay').onclick=()=>setMPlay(!mtimer);
+$('msets').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;setMPlay(false);useSet(b.dataset.s);renderMulti();zoomTo(mBox());drawMulti();setHash(mHash())});
+$('mwho').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const i=+b.dataset.i;
+  if(msel.has(i))msel.delete(i);else msel.add(i);mset=null;mrange=[1853,1878.99];renderMulti();if(msel.size)zoomTo(mBox());drawMulti();setHash(mHash())});
+$('mev').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const e=D.events.find(x=>x.id===b.dataset.e);setMPlay(false);$('ms').value=Math.floor(e.y*12);drawMulti()});
+$('colorBox').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)setColorBy(b.dataset.c)});
 // --- 切り替え ---
 function setMode(m){
-  mode=m;stopPlay(true);setYPlay(false);
-  $('mP').setAttribute('aria-pressed',m==='p');$('mY').setAttribute('aria-pressed',m==='y');
-  $('personBox').hidden=m!=='p';$('yearBox').hidden=m!=='y';$('who').hidden=m!=='p';
-  $('route').innerHTML='';$('people').innerHTML='';$('faint').innerHTML='';$('cap').hidden=true;
-  if(m==='p'){drawPerson();setHash(D.people[sel].id)}else{zoomTo([0,0,D.W,D.H]);requestAnimationFrame(()=>{zoomTo(bboxOf([[D.jbox[0],D.jbox[1]],[D.jbox[0]+D.jbox[2],D.jbox[1]+D.jbox[3]]],1.02,0));drawYear()});setHash('year')}
+  mode=m;stopPlay(true);setYPlay(false);setMPlay(false);document.body.classList.toggle('mm',m==='m');
+  $('mP').setAttribute('aria-pressed',m==='p');$('mY').setAttribute('aria-pressed',m==='y');$('mM').setAttribute('aria-pressed',m==='m');
+  $('personBox').hidden=m!=='p';$('yearBox').hidden=m!=='y';$('multiBox').hidden=m!=='m';$('who').hidden=m!=='p';$('colorBox').hidden=m==='p';
+  $('route').innerHTML='';$('people').innerHTML='';$('faint').innerHTML='';$('trails').innerHTML='';$('evg').innerHTML='';$('cap').hidden=true;
+  if(m==='p'){drawPerson();setHash(D.people[sel].id)}else if(m==='m'){if(!msel.size&&mset)useSet(mset);renderMulti();zoomTo(mBox());drawMulti();setHash(mHash())}else{zoomTo([0,0,D.W,D.H]);requestAnimationFrame(()=>{zoomTo(bboxOf([[D.jbox[0],D.jbox[1]],[D.jbox[0]+D.jbox[2],D.jbox[1]+D.jbox[3]]],1.02,0));drawYear()});setHash('year')}
 }
 function setHash(h){if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h)}
 $('who').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;stopPlay(true);sel=+b.dataset.i;drawPerson();setHash(D.people[sel].id)});
@@ -236,11 +350,11 @@ $('stops').addEventListener('pointerover',ev=>{if(RP.on)return;const li=ev.targe
 $('stops').addEventListener('focusin',ev=>{const li=ev.target.closest('li');if(li)hilite(+li.dataset.i)});
 $('stops').addEventListener('pointerleave',()=>{if(!RP.on&&$('cap').hidden)hilite(-1)});
 $('route').addEventListener('click',ev=>{const g=ev.target.closest('.st');if(!g||RP.on)return;const i=+g.dataset.i;showCap(i)});
-$('mP').onclick=()=>setMode('p');$('mY').onclick=()=>setMode('y');
+$('mP').onclick=()=>setMode('p');$('mY').onclick=()=>setMode('y');$('mM').onclick=()=>setMode('m');
 $('ys').addEventListener('input',()=>{setYPlay(false);drawYear()});$('yplay').onclick=()=>setYPlay(!ytimer);
-function fromHash(){const h=location.hash.slice(1);if(h==='year')return setMode('y');const i=D.people.findIndex(p=>p.id===h);if(i>=0)sel=i;setMode('p')}
+function fromHash(){const h=decodeURIComponent(location.hash.slice(1));if(h==='year')return setMode('y');if(mFromHash(h))return setMode('m');const i=D.people.findIndex(p=>p.id===h);if(i>=0)sel=i;setMode('p')}
 addEventListener('hashchange',fromHash);
-const ro=new ResizeObserver(()=>{if(target){vb=mode==='p'?bboxOf(PATHS[sel].pts,1.25,300):bboxOf([[D.jbox[0],D.jbox[1]],[D.jbox[0]+D.jbox[2],D.jbox[1]+D.jbox[3]]],1.02,0);apply()}});ro.observe(svg);
-new MutationObserver(()=>{const m=mode;renderWho();setMode(m)}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const ro=new ResizeObserver(()=>{if(target){vb=mode==='p'?bboxOf(PATHS[sel].pts,1.25,300):mode==='m'?mBox():bboxOf([[D.jbox[0],D.jbox[1]],[D.jbox[0]+D.jbox[2],D.jbox[1]+D.jbox[3]]],1.02,0);apply()}});ro.observe(svg);
+new MutationObserver(()=>{const m=mode;renderWho();if(m==='m'){renderMulti();drawMulti()}else setMode(m)}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 fromHash();
 }

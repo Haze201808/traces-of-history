@@ -5,6 +5,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 NE = os.environ.get('NE_DIR', os.path.join(ROOT, 'data', 'naturalearth', 'geojson')) + os.sep
 import json, math, sys
+sys.path.insert(0, HERE)
+from meta import META, STANCES, EVENTS, SETS
 from shapely.geometry import shape, Polygon, box
 from shapely.ops import unary_union
 
@@ -366,7 +368,37 @@ for p in PEOPLE:
     q = dict(id=p['id'], death=p['death'], group=p.get('group', 'baku'), n=p['n'], yomi=p['yomi'], life=p['life'], c=p['c'], cd=p['cd'], intro=p['intro'], stops=st)
     for k in ('kind', 'note'):
         if p.get(k): q[k] = p[k]
+    # 藩・立場・日付の精度(japan/meta.py)。精度は d|m|r のときだけ出力し、省略は y(年まで)
+    m = META.get(p['id'])
+    if m:
+        q['han'] = m['han']
+        if m.get('hn'): q['hn'] = m['hn']
+        q['pos'] = [[y, k] for y, k in m['pos']]
+        for i, (name, prec, yr) in m.get('when', {}).items():
+            assert st[i]['n'].startswith(name), (p['id'], i, st[i]['n'], name)
+            if yr is not None: st[i]['y'] = yr
+            st[i]['q'] = prec
+        for i, y2 in m.get('y2', {}).items(): st[i]['y2'] = y2
+    for i, o in enumerate(st):
+        if '〜' in o['d'] and 'q' not in o and p.get('group', 'baku') == 'baku':
+            # 「1854〜58年」のような幅の表示は、その終わりの年の末までを幅とする
+            a, b = o['d'].split('年')[0].split('〜'); b = int(a[:len(a) - len(b)] + b) if len(b) < len(a) else int(b)
+            o['q'] = 'r'; o['y2'] = round(b + 0.99, 3)
+            # 幅の始まり(同時に見るときの到着の時期)。前の地点より後にする
+            y1 = round(max(int(a), st[i - 1]['y'] + 0.02 if i else 0), 3)
+            if y1 < o['y']: o['y1'] = y1
+        assert i == 0 or o['y'] > st[i - 1]['y'], (p['id'], i, o['n'], o['y'], st[i - 1]['y'])
     out['people'].append(q)
+ids = {p['id'] for p in PEOPLE}
+out['stances'] = [list(s) for s in STANCES]
+out['events'] = []
+for eid, n, y, y2, lab, place, lon, lat, tx, who in EVENTS:
+    assert all(w in ids for w in who), (eid, who)
+    e = dict(id=eid, n=n, y=y, d=lab, pl=place, p=pt(lon, lat), t=tx, who=who)
+    if y2: e['y2'] = y2
+    out['events'].append(e)
+for s in SETS: assert all(w in ids for w in s['who']), s['id']
+out['sets'] = SETS
 grat = []
 for lon in range(120, 147, 5):
     a, b = P(lon, LAT0), P(lon, LAT1); grat.append(f'M{a[0]:.1f},{a[1]:.1f}L{b[0]:.1f},{b[1]:.1f}')
