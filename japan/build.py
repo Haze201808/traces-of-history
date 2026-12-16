@@ -6,7 +6,7 @@ ROOT = os.path.dirname(HERE)
 NE = os.environ.get('NE_DIR', os.path.join(ROOT, 'data', 'naturalearth', 'geojson')) + os.sep
 import json, math, sys
 sys.path.insert(0, HERE)
-from meta import META, STANCES, EVENTS, SETS
+from meta import META, STANCES, HANS, han_key, EVENTS, SETS
 from shapely.geometry import shape, Polygon, box
 from shapely.ops import unary_union
 
@@ -592,6 +592,8 @@ for p in PEOPLE:
     m = META.get(p['id'])
     if m:
         q['han'] = m['han']
+        # 出身藩の色分けの記号(meta.py の HANS)。han の書き出しで決まらないときは META に hk を書く
+        q['hk'] = m.get('hk') or han_key(m['han'])
         if m.get('hn'): q['hn'] = m['hn']
         q['pos'] = [[y, k] for y, k in m['pos']]
         for i, (name, prec, yr) in m.get('when', {}).items():
@@ -612,6 +614,7 @@ for p in PEOPLE:
     out['people'].append(q)
 ids = {p['id'] for p in PEOPLE}
 out['stances'] = [list(s) for s in STANCES]
+out['hans'] = [[k, n, c, cd] for k, n, c, cd, _ in HANS]
 out['events'] = []
 for eid, n, y, y2, lab, place, lon, lat, tx, who in EVENTS:
     assert all(w in ids for w in who), (eid, who)
