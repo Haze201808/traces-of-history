@@ -85,7 +85,7 @@ ol.stops b{font-weight:500}ol.stops .d{color:var(--mute);font-size:13.5px;margin
 ol.stops p{margin:2px 0 0;font-size:14.5px;line-height:1.6}
 #yearBox[hidden],#personBox[hidden],#multiBox[hidden],#colorBox[hidden],#leg[hidden],.who[hidden]{display:none}
 .tr{fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:.75}.tr[data-k=u]{opacity:.6}
-#people circle.unc{fill-opacity:.4;stroke-dasharray:2 2}#people text.unc{opacity:.6}
+#people .pm.unc{fill-opacity:.4;stroke-dasharray:2 2}#people text.unc{opacity:.6}
 .evd{fill:var(--card);stroke:var(--mute);opacity:.6}.evd.on{fill:light-dark(#e8b33a,#ffcf5a);stroke:var(--ink);opacity:1}
 .evl{fill:var(--ink);font-weight:700}
 .seg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}.seg>span{font-size:13px;color:var(--mute);margin-right:4px}
@@ -110,14 +110,14 @@ ol.stops p{margin:2px 0 0;font-size:14.5px;line-height:1.6}
 .slider button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);flex:none}
 .evs{display:grid;gap:8px}
 .ev{display:grid;grid-template-columns:12px minmax(0,1fr);gap:10px;padding:8px 10px;border-radius:8px;background:var(--card)}
-.ev i{width:12px;height:12px;border-radius:50%;margin-top:7px}
+.ev i{width:12px;height:12px;border-radius:50%;margin-top:7px}.ev .shp{width:13px;height:13px;margin-top:6px;overflow:visible}.mwho .shp{width:13px;height:13px;flex:none;overflow:visible}.leg .lh{flex-basis:100%;font-size:12.5px}
 .ev b{font-weight:700}.ev .pl2{color:var(--mute);font-size:13.5px;margin-left:8px}.ev p{margin:2px 0 0;font-size:14.5px}
 .ev.gone{opacity:.55}
 </style>
 <div class="side">
  <div class="who" id="who" aria-label="人物"></div>
  <div id="personBox" aria-live="polite"><h2 class="sf" id="pname"></h2><p class="life" id="plife"></p><p class="intro" id="pintro"></p><p class="pnote" id="pnote" hidden></p><button class="play" id="pplay">▶ 足跡を再生</button><ol class="stops" id="stops"></ol></div>
- <div class="seg" id="colorBox" hidden><span>色分け</span><button data-c="p" aria-pressed="true">人物ごと</button><button data-c="s" aria-pressed="false">その年の立場</button></div>
+ <div class="seg" id="colorBox" hidden><span>色分け</span><button data-c="h" aria-pressed="true">出身藩</button><button data-c="s" aria-pressed="false">その年の立場</button><button data-c="p" aria-pressed="false">人物ごと</button></div>
  <div class="leg" id="leg" hidden></div>
  <div id="yearBox" hidden><div class="yr"><output id="yv">1866</output><span id="yw"></span></div>
   <div class="slider"><button id="yplay" aria-label="年を進めて再生">▶</button><input id="ys" type="range" min="1853" max="1899" step="1" value="1866" aria-label="年"></div>
@@ -141,7 +141,7 @@ footer details{max-width:80ch}footer summary{cursor:pointer;color:var(--ink);min
 <p>芭蕉の『おくのほそ道』の日付は旧暦で示した(新暦ではおよそ1か月あと)。句の現代語訳は意味をとった大意である。</p>
 <p>伊能忠敬は、各回の測量で歩いた海岸線を、背景と同じ現在の海岸線(Natural Earth)で近似して描いた。実際の測量線や伊能図の形をなぞったものではなく、測量の範囲も概略である。江戸との往復など内陸の移動は省いた。破線は間宮林蔵および弟子たちによる測量の補完を示す。</p>
 <p>「同時に見る」は、地点の時期を新暦(西暦)に換算し、月ごとに動かす。日付が日・月まで分かる地点はその時期に置き、年までしか分からない地点や、着いてから1年以上たって所在がはっきりしない時期は、点を薄くし、そこへの移動を点線で示した。地点の間の移動は、着いた時期の直前に道のりに応じた短い期間で動かしており、実際の旅程ではない。</p>
-<p>藩は人物ごとに1つで、脱藩した人物は出身藩で示した。「立場」は年ごとの大まかな分類(幕府・佐幕、公武合体・公議政体、尊王攘夷、倒幕、新政府、反政府、中立・在野)で、解釈を含む。同じ人物でも見方が分かれ、1年の途中で変わることもある。出来事は代表的な16件に絞り、重要度の順位は付けず、関わった人物を紐づけた。</p>
+<p>藩は人物ごとに1つで、脱藩した人物は出身藩で示した。藩の名前は通称でまとめた(薩摩藩は正式には鹿児島藩、長州藩は萩藩・のち山口藩、土佐藩は高知藩と呼ばれるなど、藩名は城の場所で変わる)。「出身藩」の色分けでは、幕臣・一橋家と天領(多摩)の出身者を「幕府・幕臣」に、会津藩預かりの新選組を「会津」に含め、浪人の斎藤一は「その他」とした。同じ藩の人物は点の形で見分ける。「立場」は年ごとの大まかな分類(幕府・佐幕、公武合体・公議政体、尊王攘夷、倒幕、新政府、反政府、中立・在野)で、解釈を含む。同じ人物でも見方が分かれ、1年の途中で変わることもある。出来事は代表的な16件に絞り、重要度の順位は付けず、関わった人物を紐づけた。</p>
 <p>年齢は満年齢で示した。海外での出来事(岩倉使節団、北京での交渉など)は、地図の端に「地図外」として置いた。</p>
 <p>「船中八策」は龍馬の作とされてきたが、原本が残っておらず、後世の創作とみる研究者もいる。</p>
 <p>背景は現在の都道府県で、色を付けた県は薩摩・長州・土佐・肥前の各藩のおおよその位置を示す(藩の範囲と県の範囲は一致しない)。地図データは <a href="https://www.naturalearthdata.com/">Natural Earth</a>(パブリックドメイン)による。</p></details></footer>

@@ -89,7 +89,7 @@ function apply(){
 // 年モード: 近くにいる人物の名前を縦に並べ、藩名・地名や他の名前と重ならない位置を選ぶ
 const ovl=(a,b)=>Math.max(0,Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0))*Math.max(0,Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0));
 function layoutPeople(u){
-  const g=$('people'),cs=[...g.querySelectorAll('circle')],ts=[...g.querySelectorAll('text')],ls=[...g.querySelectorAll('line')];
+  const g=$('people'),cs=[...g.querySelectorAll('.pm')],ts=[...g.querySelectorAll('text')],ls=[...g.querySelectorAll('line')];
   const lbs=[...LB.querySelectorAll('text'),...$('evg').querySelectorAll('text')];for(const t of lbs)t.removeAttribute('opacity');
   if(!cs.length)return;
   const it=cs.map((c,k)=>({c,t:ts[k],l:ls[k],x:+c.dataset.px,y:+c.dataset.py}));
@@ -105,7 +105,8 @@ function layoutPeople(u){
   groups.sort((A,B)=>B.length-A.length);
   for(const G of groups){
     G.sort((a,b)=>a.y-b.y);const n=G.length,cy=G.reduce((s,a)=>s+a.py,0)/n;
-    for(const a of G){a.c.setAttribute('cx',a.px.toFixed(1));a.c.setAttribute('cy',a.py.toFixed(1));a.c.setAttribute('r',(6.5*u).toFixed(2));a.c.setAttribute('stroke-width',(1.8*u).toFixed(2));a.w=a.t.getComputedTextLength()}
+    for(const a of G){if(a.c.tagName==='path'){a.c.setAttribute('d',shapeD(+a.c.dataset.sh,a.px,a.py,6.5*u));a.c.setAttribute('stroke-width',((a.c.dataset.ho==='1'?2.6:1.6)*u).toFixed(2))}
+      else{a.c.setAttribute('cx',a.px.toFixed(1));a.c.setAttribute('cy',a.py.toFixed(1));a.c.setAttribute('r',(6.5*u).toFixed(2));a.c.setAttribute('stroke-width',(1.8*u).toFixed(2))}a.w=a.t.getComputedTextLength()}
     const gap=(n>1?24:10)*u,xr=Math.max(...G.map(a=>a.px))+gap,xl=Math.min(...G.map(a=>a.px))-gap;
     // 候補: 右か左、上下に少しずつずらす。重なりの面積が最も小さいものを選ぶ(同点なら右・ずらしが小さい方)
     let best=null;
@@ -210,9 +211,9 @@ function drawYear(){
     // その年までの足跡を薄く
     const cc=pcol(p,year+.5),sx=stanceChip(p,year+.5);
     const P=PATHS[i],k=P.stopAt[w.i];if(!w.dead)fa.append(el('path',{d:dstr(P.pts.slice(0,k+1)),fill:'none',stroke:cc,'stroke-opacity':.35,'stroke-linecap':'round','stroke-linejoin':'round'}));
-    out.push(`<div class="ev${w.dead?' gone':''}"><i style="background:${cc}"></i><div><b>${esc(p.n)}</b><span class="pl2">${esc(w.dead?gone(p):w.s.n+'(' +w.s.d+')')}</span>${w.dead?'':sx}${w.dead?'':`<p>${esc(w.s.t)}</p>`}</div></div>`);
+    out.push(`<div class="ev${w.dead?' gone':''}">${chip(p,cc)}<div><b>${esc(p.n)}</b><span class="pl2">${esc(w.dead?gone(p):w.s.n+'(' +w.s.d+')')}</span>${w.dead?'':sx}${w.dead?'':`<p>${esc(w.s.t)}</p>`}</div></div>`);
     if(w.dead)return;
-    const c=el('circle',{cx:w.s.p[0],cy:w.s.p[1],fill:cc,stroke:'var(--card)','data-px':w.s.p[0],'data-py':w.s.p[1]});
+    const c=marker(p,cc,w.s.p[0],w.s.p[1],false);
     const tx=Object.assign(el('text',{class:'pl','data-s':'1',fill:cc}),{textContent:p.n});
     const ln=el('line',{stroke:cc,'stroke-opacity':.6});
     g.append(ln,c,tx);
@@ -222,17 +223,38 @@ function drawYear(){
 }
 function setYPlay(on){clearInterval(ytimer);ytimer=0;$('yplay').textContent=on?'❚❚':'▶';
   if(on){if(+$('ys').value>=+$('ys').max)$('ys').value=1853;drawYear();ytimer=setInterval(()=>{const v=+$('ys').value;if(v>=+$('ys').max)return setYPlay(false);$('ys').value=v+1;drawYear()},1600)}}
-// --- 色分け(人物ごと/立場ごと) ---
+// --- 色分け(出身藩/立場ごと/人物ごと) ---
+// 出身藩は通称でまとめた記号(p.hk)。色は D.hans(meta.py の HANS)。同じ藩の人物は点の形(丸・四角・三角…)で見分ける
+const HK=Object.fromEntries(D.hans.map(([k,n,c,cd])=>[k,{n,c,cd}]));
+const hcol=k=>dark()?(HK[k]||HK.other).cd:(HK[k]||HK.other).c;
+{const cnt={};for(const p of D.people)if(p.group==='baku'){const k=HK[p.hk]?p.hk:'other';p.sh=cnt[k]=(cnt[k]??-1)+1}}
+// 形の番号 n: 0丸 1四角 2三角 3菱形 4逆三角 5六角形 6五角形 7星。8人目からは同じ順で中抜きにする
+function shapeD(n,x,y,r){const k=n%8,f=v=>v.toFixed(2);
+  if(k===0)return`M${f(x-r)},${f(y)}a${f(r)},${f(r)} 0 1,0 ${f(2*r)},0a${f(r)},${f(r)} 0 1,0 ${f(-2*r)},0Z`;
+  const poly=(m,R,a0,R2)=>{let d='';const M=R2?m*2:m;for(let j=0;j<M;j++){const a=a0+j*2*Math.PI/M,q=R2&&j%2?R2:R;d+=(j?'L':'M')+f(x+q*Math.cos(a))+','+f(y+q*Math.sin(a))}return d+'Z'};
+  return k===1?poly(4,r*1.22,Math.PI/4):k===2?poly(3,r*1.5,-Math.PI/2):k===3?poly(4,r*1.32,0):k===4?poly(3,r*1.5,Math.PI/2):k===5?poly(6,r*1.12,0):k===6?poly(5,r*1.18,-Math.PI/2):poly(5,r*1.55,-Math.PI/2,r*.68)}
+const hollow=p=>(p.sh||0)>=8;
+const useShape=()=>colorBy!=='p';
 // 立場は年ごとの値(p.pos = [[年, 記号], ...])。その年から次の値の前の年まで続く。分類は大まかで、解釈を含む
 const ST=Object.fromEntries(D.stances.map(([k,n,c,cd])=>[k,{n,c,cd}]));
 const stanceAt=(p,T)=>{let k=null;for(const[y,s]of p.pos||[])if(T>=y)k=s;return k};
 const scol=k=>dark()?ST[k].cd:ST[k].c;
-let colorBy='p';
-const pcol=(p,T)=>colorBy==='s'?scol(stanceAt(p,T)||'nt'):col(p);
+let colorBy='h';
+const pcol=(p,T)=>colorBy==='s'?scol(stanceAt(p,T)||'nt'):colorBy==='h'?hcol(p.hk):col(p);
+// 地図の点: 人物ごとの色分けでは丸、それ以外は藩の中の順番で決まる形。位置と大きさは layoutPeople が決める
+function marker(p,cc,x,y,unc){const a={fill:hollow(p)&&useShape()?'var(--card)':cc,stroke:hollow(p)&&useShape()?cc:'var(--card)','data-px':x,'data-py':y,class:'pm'+(unc?' unc':'')};
+  if(!useShape())return el('circle',{cx:x,cy:y,...a});return el('path',{...a,'data-sh':p.sh||0,'data-ho':hollow(p)?1:0})}
+// 一覧・人物ボタンの小さな印(地図の点と同じ形と色)
+function chip(p,cc){if(!useShape())return`<i style="background:${cc}"></i>`;
+  return`<svg class="shp" viewBox="-8 -8 16 16" aria-hidden="true"><path d="${shapeD(p.sh||0,0,0,5)}" fill="${hollow(p)?'none':cc}" stroke="${cc}" stroke-width="${hollow(p)?1.8:0}"/></svg>`}
 function stanceChip(p,T){const k=stanceAt(p,T);if(!k)return'';return`<em class="sx" style="color:${scol(k)}">${esc(ST[k].n)}</em>`}
-function renderLegend(){const L=$('leg');L.hidden=colorBy!=='s';if(colorBy==='s')L.innerHTML=D.stances.map(([k,n])=>`<span><i style="background:${scol(k)}"></i>${esc(n)}</span>`).join('')}
+function renderLegend(){const L=$('leg');L.hidden=colorBy==='p';
+  if(colorBy==='s')L.innerHTML=D.stances.map(([k,n])=>`<span><i style="background:${scol(k)}"></i>${esc(n)}</span>`).join('');
+  // 出身藩: 今見ている人物(年で見るは全員、同時に見るは選んだ人物)の藩だけを並べる
+  else if(colorBy==='h'){const on=new Set((mode==='m'?[...msel]:BAKU).map(i=>HK[D.people[i].hk]?D.people[i].hk:'other'));
+    L.innerHTML=D.hans.filter(([k])=>on.has(k)).map(([k,n])=>`<span><i style="background:${hcol(k)}"></i>${esc(n)}</span>`).join('')+'<span class="lh">同じ藩の人物は点の形で見分ける</span>'}}
 function setColorBy(v){colorBy=v;for(const b of $('colorBox').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.c===v);
-  if(mode==='y')drawYear();else if(mode==='m')drawMulti();renderLegend()}
+  if(mode==='y')drawYear();else if(mode==='m'){renderMulti();drawMulti()}renderLegend()}
 // --- 同時に見る(幕末は月送り) ---
 // 地点の時期 y は年の小数(新暦)。q は日付の精度: d=日、m=月、省略=年まで、r=幅(y1〜y2)
 // 地点の間の移動は、着いた時期の直前に、道のりに応じた短い期間(江戸〜京都でおよそ半月)で動かす
@@ -278,7 +300,7 @@ function mFromHash(h){
   return false}
 function renderMulti(){
   $('msets').innerHTML=[...D.sets,{id:'all',n:'全員'}].map(S=>`<button data-s="${S.id}" aria-pressed="${S.id===mset}">${esc(S.n)}</button>`).join('');
-  $('mwho').innerHTML=BAKU.map(i=>{const p=D.people[i];return`<button data-i="${i}" aria-pressed="${msel.has(i)}"><i style="background:${col(p)}"></i>${esc(p.n)}</button>`}).join('');
+  $('mwho').innerHTML=BAKU.map(i=>{const p=D.people[i];return`<button data-i="${i}" aria-pressed="${msel.has(i)}">${chip(p,colorBy==='h'?hcol(p.hk):col(p))}${esc(p.n)}</button>`}).join('');
   const S=D.sets.find(s=>s.id===mset);
   $('mnote').innerHTML=S?esc(S.note)+(S.todo?`<span class="todo">準備中: ${S.todo.map(esc).join('・')}</span>`:''):mset==='all'?'幕末・明治の全員を同時に動かす。名前が重なる場所では寄せて並べる。':'選んだ人物を同時に動かす。セットを選び直すか、人物を押して足し引きできる。';
 }
@@ -295,9 +317,9 @@ function drawMulti(){
   const T=mT(),[lab,wr]=mlabel(T);$('mv').textContent=lab;$('mw').textContent=wr;
   const g=$('people'),tr=$('trails'),eg=$('evg');g.innerHTML='';tr.innerHTML='';eg.innerHTML='';const out=[];
   for(const i of[...msel].sort((a,b)=>a-b)){const p=D.people[i],w=at(i,T),cc=pcol(p,T);
-    if(!w){out.push(`<div class="ev gone"><i style="background:${cc}"></i><div><b>${esc(p.n)}</b><span class="pl2">${p.org?'まだできていない':'まだ生まれていない'}</span></div></div>`);continue}
+    if(!w){out.push(`<div class="ev gone">${chip(p,cc)}<div><b>${esc(p.n)}</b><span class="pl2">${p.org?'まだできていない':'まだ生まれていない'}</span></div></div>`);continue}
     const hn=`<span class="pl2">${esc(p.han||'')}${p.hn?'('+esc(p.hn)+')':''}</span>`;
-    if(w.dead){out.push(`<div class="ev gone"><i style="background:${cc}"></i><div><b>${esc(p.n)}</b>${hn}<p>${gone(p)}(${esc(p.life)})</p></div></div>`);continue}
+    if(w.dead){out.push(`<div class="ev gone">${chip(p,cc)}<div><b>${esc(p.n)}</b>${hn}<p>${gone(p)}(${esc(p.life)})</p></div></div>`);continue}
     // それまでの足跡: 選んだ範囲の始めから今まで。時期のはっきりしない区間は点線
     const tl=TLS[i],t0=Math.max(mrange[0],tl[0].t);
     if(T>t0){const r0=lerpTL(tl,t0),pts=[[r0.x,r0.y,0,'']];for(const q of tl)if(q.t>t0&&q.t<T)pts.push([q.x,q.y,q.u,q.m]);
@@ -305,11 +327,11 @@ function drawMulti(){
       let cur=null;for(let k=1;k<pts.length;k++){const key=pts[k][2]?'u':pts[k][3]==='sea'?'s':'l';
         if(!cur||cur.key!==key){cur={key,a:[pts[k-1]]};tr.append(cur.e=el('path',{class:'tr','data-k':key,stroke:cc}))}
         cur.a.push(pts[k]);cur.e.setAttribute('d',dstr(cur.a.map(q=>[q[0].toFixed(1),q[1].toFixed(1)])))}}
-    const c=el('circle',{cx:w.x,cy:w.y,fill:cc,stroke:'var(--card)','data-px':w.x,'data-py':w.y,class:w.unc?'unc':''});
+    const c=marker(p,cc,w.x,w.y,w.unc);
     const tx=Object.assign(el('text',{class:'pl'+(w.unc?' unc':''),'data-s':'1',fill:cc}),{textContent:p.n});
     const ln=el('line',{stroke:cc,'stroke-opacity':.6});g.append(ln,c,tx);
     const where=w.moving?`${w.from.n} → ${w.to.n}へ移動中${w.unc?'(時期は推定)':''}`:`${w.s.n}(${w.s.d})${w.unc?' ※この時期の所在ははっきりしない':''}`;
-    out.push(`<div class="ev${w.unc?' unc':''}"><i style="background:${cc}"></i><div><b>${esc(p.n)}</b>${hn}${stanceChip(p,T)}<p class="wh">${esc(where)}</p>${!w.moving&&w.fresh?`<p>${esc(w.s.t)}</p>`:''}</div></div>`)}
+    out.push(`<div class="ev${w.unc?' unc':''}">${chip(p,cc)}<div><b>${esc(p.n)}</b>${hn}${stanceChip(p,T)}<p class="wh">${esc(where)}</p>${!w.moving&&w.fresh?`<p>${esc(w.s.t)}</p>`:''}</div></div>`)}
   $('mst').innerHTML=out.join('')||'<p>人物を選ぶと、ここに今の居場所が出る。</p>';
   // 出来事: 選んだ人物に関わるものは名前つきで強く、ほかは小さな印だけ
   for(const e of D.events){if(!evOn(e,T))continue;const on=linked(e);
