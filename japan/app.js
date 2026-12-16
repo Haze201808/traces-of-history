@@ -199,7 +199,7 @@ function where(p,Y){
   const dead=Y>p.death;
   return{s,i,dead};
 }
-function wareki(y){const E=[[1868,'明治'],[1865,'慶応'],[1864,'元治'],[1861,'文久'],[1860,'万延'],[1854,'安政'],[1848,'嘉永']];for(const[s,n]of E)if(y>=s){const k=y-s+1;return`${n}${k===1?'元':k}年`}return''}
+function wareki(y){const E=[[1912,'大正'],[1868,'明治'],[1865,'慶応'],[1864,'元治'],[1861,'文久'],[1860,'万延'],[1854,'安政'],[1848,'嘉永']];for(const[s,n]of E)if(y>=s){const k=y-s+1;return`${n}${k===1?'元':k}年`}return''}
 function drawYear(){
   year=+$('ys').value;$('yv').textContent=year;
   $('yw').textContent=wareki(year);
@@ -249,7 +249,8 @@ function timeline(p){const st=p.stops,tl=[{x:st[0].p[0],y:st[0].p[1],t:ARR(st[0]
   return tl}
 const TLS=D.people.map(p=>p.group==='baku'?timeline(p):null);
 // m が dash の地点(没後の埋葬地など)は本人の移動ではないので、亡くなった時期の判定から外す
-const deadAt=p=>{const ls=p.stops.filter(s=>s.m!=='dash'),l=ls[ls.length-1];return Math.floor(l.y)===p.death?l.y:p.death+.5};
+// 最後の地点が幅(y2)を持ち、その終わりが没年なら、y2 を亡くなった時期とする
+const deadAt=p=>{const ls=p.stops.filter(s=>s.m!=='dash'),l=ls[ls.length-1];return Math.floor(l.y)===p.death?l.y:l.y2&&Math.floor(l.y2)===p.death?l.y2:p.death+.5};
 function lerpTL(tl,T){let k=0;while(k<tl.length-1&&tl[k+1].t<=T)k++;if(k===tl.length-1)return{x:tl[k].x,y:tl[k].y,k,f:0};
   const a=tl[k],b=tl[k+1],f=(T-a.t)/((b.t-a.t)||1);return{x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,k,f}}
 // T の時点の居場所。null は生まれる前
@@ -261,18 +262,19 @@ function at(pi,T){const p=D.people[pi],tl=TLS[pi];if(T<tl[0].t)return null;
   const s=p.stops[a.i],cov=s.q==='r'?T<=s.y2:T-ARR(s)<=1;
   return{x:r.x,y:r.y,s,idx:a.i,unc:!cov,fresh:T-ARR(s)<.25}}
 let mset='satcho',msel=new Set(),mrange=[1853,1878.99],mtimer=0;
-const MMIN=1853*12,MMAX=1878*12+11;
+// スライダーの範囲は、見ている期間(セットの t0〜t1。全員と自由に選んだときは1853〜1878年)に合わせる
+function applyRange(){$('ms').min=Math.floor(mrange[0]*12);$('ms').max=Math.floor(mrange[1]*12)}
 const mT=()=>(+$('ms').value+.5)/12;
 function useSet(id){const S=D.sets.find(s=>s.id===id);mset=id;
   if(S){msel=new Set(S.who.map(w=>D.people.findIndex(p=>p.id===w)));mrange=[S.t0,S.t1]}
   else{msel=new Set(BAKU);mrange=[1853,1878.99]}
-  $('ms').value=Math.floor(mrange[0]*12)}
+  applyRange();$('ms').value=Math.floor(mrange[0]*12)}
 function mHash(){return mset?'set-'+mset:'with-'+[...msel].map(i=>D.people[i].id).join('.')}
 function mFromHash(h){
   if(h==='together'||h==='set-all'){useSet('all');return true}
   if(h.startsWith('set-')&&D.sets.some(s=>s.id===h.slice(4))){useSet(h.slice(4));return true}
   if(h.startsWith('with-')){const ids=h.slice(5).split('.').map(x=>D.people.findIndex(p=>p.id===x&&p.group==='baku')).filter(i=>i>=0);
-    if(!ids.length)return false;mset=null;msel=new Set(ids);mrange=[1853,1878.99];return true}
+    if(!ids.length)return false;mset=null;msel=new Set(ids);mrange=[1853,1878.99];applyRange();return true}
   return false}
 function renderMulti(){
   $('msets').innerHTML=[...D.sets,{id:'all',n:'全員'}].map(S=>`<button data-s="${S.id}" aria-pressed="${S.id===mset}">${esc(S.n)}</button>`).join('');
@@ -331,11 +333,11 @@ function applyMulti(u){
 function setMPlay(on){clearInterval(mtimer);mtimer=0;$('mplay').textContent=on?'❚❚':'▶';$('mplay').setAttribute('aria-label',on?'一時停止':'月を進めて再生');
   if(!on)return;const end=Math.floor(mrange[1]*12);if(+$('ms').value>=end)$('ms').value=Math.floor(mrange[0]*12);drawMulti();
   mtimer=setInterval(()=>{const v=+$('ms').value;if(v>=end)return setMPlay(false);$('ms').value=Math.min(end,v+(v>=1870*12?3:1));drawMulti()},RM?900:520)}
-$('ms').min=MMIN;$('ms').max=MMAX;
+applyRange();
 $('ms').addEventListener('input',()=>{setMPlay(false);drawMulti()});$('mplay').onclick=()=>setMPlay(!mtimer);
 $('msets').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;setMPlay(false);useSet(b.dataset.s);renderMulti();zoomTo(mBox());drawMulti();setHash(mHash())});
 $('mwho').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const i=+b.dataset.i;
-  if(msel.has(i))msel.delete(i);else msel.add(i);mset=null;mrange=[1853,1878.99];renderMulti();if(msel.size)zoomTo(mBox());drawMulti();setHash(mHash())});
+  if(msel.has(i))msel.delete(i);else msel.add(i);mset=null;mrange=[1853,1878.99];applyRange();renderMulti();if(msel.size)zoomTo(mBox());drawMulti();setHash(mHash())});
 $('mev').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const e=D.events.find(x=>x.id===b.dataset.e);setMPlay(false);$('ms').value=Math.floor(e.y*12);drawMulti()});
 $('colorBox').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)setColorBy(b.dataset.c)});
 // --- 切り替え ---
