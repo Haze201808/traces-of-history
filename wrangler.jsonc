@@ -1,0 +1,17 @@
+// Cloudflare Workers(静的アセットのみ)で公開するための設定である。
+// Workers & Pages の画面で作るWorkerの名前は、下の name と同じにする(違うとビルドが失敗する)。
+{
+  "name": "traces-of-history",
+  "compatibility_date": "2026-12-01",
+  // 公開するフォルダ。ここに置いた _headers がセキュリティヘッダーとして読まれる。
+  "assets": {
+    "directory": "./site"
+  },
+  // 独自ドメイン。デプロイ時にCloudflareがDNSレコードと証明書を自動で用意する。
+  "routes": [
+    { "pattern": "maps.haze-lab.com", "custom_domain": true }
+  ],
+  // 公開URLを独自ドメインだけにする(*.workers.dev と確認用URLを無効にする)。
+  "workers_dev": false,
+  "preview_urls": false
+}

@@ -35,8 +35,8 @@ python3 japan/build.py && python3 scripts/assemble.py japan
 
 ビルド手順のない静的サイトとして、`site/` を公開する。
 
-- **Cloudflare Pages**(おすすめ):GitHubリポジトリを接続し、ビルドコマンドは空、出力ディレクトリは `site` にする。独自ドメイン(例:`maps.haze-lab.com`)は Pages の設定画面から割り当てる。`main` に変更が入ると自動で公開される。
-  - セキュリティヘッダー(CSP、HSTS など)は `site/_headers` に書いてあり、Cloudflare Pages が読む。外部から新しく何かを読み込むときは、ここの CSP にも配信元を足す。足さないとブラウザがその読み込みを止める。
+- **Cloudflare Workers**(採用):設定は `wrangler.jsonc` にある。Workers & Pages の Create application → From Git repository → Connect GitHub でこのリポジトリを接続し、Workerの名前を `wrangler.jsonc` の `name`(`traces-of-history`)と同じにする。ビルドコマンドは空、デプロイコマンドは `npx wrangler deploy`。`main` に変更が入ると自動で公開され、独自ドメイン `maps.haze-lab.com` もデプロイ時に設定される。
+  - セキュリティヘッダー(CSP、HSTS など)は `site/_headers` に書いてある。外部から新しく何かを読み込むときは、ここの CSP にも配信元を足す。足さないとブラウザがその読み込みを止める。
 - **S3 + CloudFront**:バケットは非公開のままにし、CloudFront の OAC(Origin Access Control)経由でのみ読ませる。バケットポリシーで許可するのは、その配信の `s3:GetObject` だけにする。
 
 ## 注意
