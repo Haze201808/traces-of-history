@@ -213,9 +213,9 @@ function drawYear(){
     // その年までの足跡を薄く
     const cc=pcol(p,year+.5),sx=stanceChip(p,year+.5);
     const P=PATHS[i],k=P.stopAt[w.i];if(!w.dead)fa.append(el('path',{d:dstr(P.pts.slice(0,k+1)),fill:'none',stroke:cc,'stroke-opacity':.35,'stroke-linecap':'round','stroke-linejoin':'round'}));
-    out.push(`<div class="ev${w.dead?' gone':''}">${chip(p,cc)}<div><b>${esc(p.n)}</b><span class="pl2">${esc(w.dead?gone(p):w.s.n+'(' +w.s.d+')')}</span>${w.dead?'':sx}${w.dead?'':`<p>${esc(w.s.t)}</p>`}</div></div>`);
+    out.push(`<div class="ev${w.dead?' gone':''}">${chip(p,cc,year+.5)}<div><b>${esc(p.n)}</b><span class="pl2">${esc(w.dead?gone(p):w.s.n+'(' +w.s.d+')')}</span>${w.dead?'':sx}${w.dead?'':`<p>${esc(w.s.t)}</p>`}</div></div>`);
     if(w.dead)return;
-    const c=marker(p,cc,w.s.p[0],w.s.p[1],false);
+    const c=marker(p,cc,w.s.p[0],w.s.p[1],false,year+.5);
     const tx=Object.assign(el('text',{class:'pl','data-s':'1',fill:cc}),{textContent:p.ln||p.n});
     const ln=el('line',{stroke:cc,'stroke-opacity':.6});
     g.append(ln,c,tx);
@@ -242,16 +242,19 @@ const ST=Object.fromEntries(D.stances.map(([k,n,c,cd])=>[k,{n,c,cd}]));
 const stanceAt=(p,T)=>{let k=null;for(const[y,s]of p.pos||[])if(T>=y)k=s;return k};
 const scol=k=>dark()?ST[k].cd:ST[k].c;
 let colorBy='h';
-const pcol=(p,T)=>colorBy==='s'?scol(stanceAt(p,T)||'nt'):colorBy==='h'?hcol(p.hk):col(p);
+// 立場が空の時期(最初の値の年より前、外国人、政治で動いていない人)は「分類しない」とし、色を付けずに中抜きで描く
+const NOST=()=>dark()?'#8f897c':'#9a9284';
+const nost=(p,T)=>colorBy==='s'&&T!=null&&!stanceAt(p,T);
+const pcol=(p,T)=>colorBy==='s'?(stanceAt(p,T)?scol(stanceAt(p,T)):NOST()):colorBy==='h'?hcol(p.hk):col(p);
 // 地図の点: 人物ごとの色分けでは丸、それ以外は藩の中の順番で決まる形。位置と大きさは layoutPeople が決める
-function marker(p,cc,x,y,unc){const a={fill:hollow(p)&&useShape()?'var(--card)':cc,stroke:hollow(p)&&useShape()?cc:'var(--card)','data-px':x,'data-py':y,class:'pm'+(unc?' unc':'')};
-  if(!useShape())return el('circle',{cx:x,cy:y,...a});return el('path',{...a,'data-sh':p.sh||0,'data-ho':hollow(p)?1:0})}
+function marker(p,cc,x,y,unc,T){const ho=(hollow(p)&&useShape())||nost(p,T);const a={fill:ho?'var(--card)':cc,stroke:ho?cc:'var(--card)','data-px':x,'data-py':y,class:'pm'+(unc?' unc':'')};
+  if(!useShape())return el('circle',{cx:x,cy:y,...a});return el('path',{...a,'data-sh':p.sh||0,'data-ho':ho?1:0})}
 // 一覧・人物ボタンの小さな印(地図の点と同じ形と色)
-function chip(p,cc){if(!useShape())return`<i style="background:${cc}"></i>`;
-  return`<svg class="shp" viewBox="-8 -8 16 16" aria-hidden="true"><path d="${shapeD(p.sh||0,0,0,5)}" fill="${hollow(p)?'none':cc}" stroke="${cc}" stroke-width="${hollow(p)?1.8:0}"/></svg>`}
+function chip(p,cc,T){const ho=hollow(p)||nost(p,T);if(!useShape())return`<i style="background:${cc}"></i>`;
+  return`<svg class="shp" viewBox="-8 -8 16 16" aria-hidden="true"><path d="${shapeD(p.sh||0,0,0,5)}" fill="${ho?'none':cc}" stroke="${cc}" stroke-width="${ho?1.8:0}"/></svg>`}
 function stanceChip(p,T){const k=stanceAt(p,T);if(!k)return'';return`<em class="sx" style="color:${scol(k)}">${esc(ST[k].n)}</em>`}
 function renderLegend(){const L=$('leg');L.hidden=colorBy==='p';
-  if(colorBy==='s')L.innerHTML=D.stances.map(([k,n])=>`<span><i style="background:${scol(k)}"></i>${esc(n)}</span>`).join('');
+  if(colorBy==='s')L.innerHTML=D.stances.map(([k,n])=>`<span><i style="background:${scol(k)}"></i>${esc(n)}</span>`).join('')+`<span><i class="no" style="border-color:${NOST()}"></i>分類しない</span>`;
   // 出身藩: 今見ている人物(年で見るは全員、同時に見るは選んだ人物)の藩だけを並べる
   else if(colorBy==='h'){const on=new Set((mode==='m'?[...msel]:BAKU).map(i=>HK[D.people[i].hk]?D.people[i].hk:'other'));
     L.innerHTML=D.hans.filter(([k])=>on.has(k)).map(([k,n])=>`<span><i style="background:${hcol(k)}"></i>${esc(n)}</span>`).join('')+'<span class="lh">同じ藩の人物は点の形で見分ける</span>'}}
@@ -333,11 +336,11 @@ function drawMulti(){
       let cur=null;for(let k=1;k<pts.length;k++){const key=pts[k][2]?'u':pts[k][3]==='sea'?'s':'l';
         if(!cur||cur.key!==key){cur={key,a:[pts[k-1]]};tr.append(cur.e=el('path',{class:'tr','data-k':key,stroke:cc}))}
         cur.a.push(pts[k]);cur.e.setAttribute('d',dstr(cur.a.map(q=>[q[0].toFixed(1),q[1].toFixed(1)])))}}
-    const c=marker(p,cc,w.x,w.y,w.unc);
+    const c=marker(p,cc,w.x,w.y,w.unc,T);
     const tx=Object.assign(el('text',{class:'pl'+(w.unc?' unc':''),'data-s':'1',fill:cc}),{textContent:p.ln||p.n});
     const ln=el('line',{stroke:cc,'stroke-opacity':.6});g.append(ln,c,tx);
     const where=w.moving?`${w.from.n} → ${w.to.n}へ移動中${w.unc?'(時期は推定)':''}`:`${w.s.n}(${w.s.d})${w.unc?' ※この時期の所在ははっきりしない':''}`;
-    out.push(`<div class="ev${w.unc?' unc':''}">${chip(p,cc)}<div><b>${esc(p.n)}</b>${hn}${stanceChip(p,T)}<p class="wh">${esc(where)}</p>${!w.moving&&w.fresh?`<p>${esc(w.s.t)}</p>`:''}</div></div>`)}
+    out.push(`<div class="ev${w.unc?' unc':''}">${chip(p,cc,T)}<div><b>${esc(p.n)}</b>${hn}${stanceChip(p,T)}<p class="wh">${esc(where)}</p>${!w.moving&&w.fresh?`<p>${esc(w.s.t)}</p>`:''}</div></div>`)}
   $('mst').innerHTML=out.join('')||'<p>人物を選ぶと、ここに今の居場所が出る。</p>';
   // 出来事: 選んだ人物に関わるものは名前つきで強く、ほかは小さな印だけ
   for(const e of D.events){if(!evOn(e,T))continue;const on=linked(e);
