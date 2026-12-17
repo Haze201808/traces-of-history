@@ -107,7 +107,9 @@ function layoutPeople(u){
     G.sort((a,b)=>a.y-b.y);const n=G.length,cy=G.reduce((s,a)=>s+a.py,0)/n;
     for(const a of G){if(a.c.tagName==='path'){a.c.setAttribute('d',shapeD(+a.c.dataset.sh,a.px,a.py,6.5*u));a.c.setAttribute('stroke-width',((a.c.dataset.ho==='1'?2.6:1.6)*u).toFixed(2))}
       else{a.c.setAttribute('cx',a.px.toFixed(1));a.c.setAttribute('cy',a.py.toFixed(1));a.c.setAttribute('r',(6.5*u).toFixed(2));a.c.setAttribute('stroke-width',(1.8*u).toFixed(2))}a.w=a.t.getComputedTextLength()}
-    const gap=(n>1?24:10)*u,xr=Math.max(...G.map(a=>a.px))+gap,xl=Math.min(...G.map(a=>a.px))-gap;
+    const gap=(n>1?24:10)*u,xr0=Math.max(...G.map(a=>a.px))+gap,xl0=Math.min(...G.map(a=>a.px))-gap;
+    // 点が表示範囲の外(地図外の地点など)にあるときも、名前は表示範囲の内側に寄せて切れないようにする
+    const xr=Math.max(xr0,V.x0+4*u),xl=Math.min(xl0,V.x1-4*u),moved=xr!==xr0||xl!==xl0;
     // 候補: 右か左、上下に少しずつずらす。重なりの面積が最も小さいものを選ぶ(同点なら右・ずらしが小さい方)
     let best=null;
     for(const side of[1,-1])for(const k of[0,-1,1,-2,2,-3,3,-4,4,-5,5,-6,6]){
@@ -119,7 +121,7 @@ function layoutPeople(u){
         for(const o of dots)cost+=ovl(b,o)*2;
         const inV=ovl(b,V),area=(b.x1-b.x0)*(b.y1-b.y0);cost+=(area-inV)*4}
       if(!best||cost<best.cost-1e-6)best={cost,side,k,bx}}
-    const lead=n>1||best.k!==0||best.side<0;
+    const lead=n>1||best.k!==0||best.side<0||moved;
     G.forEach((a,j)=>{const b=best.bx[j];placed.push(b);
       a.t.setAttribute('text-anchor',best.side>0?'start':'end');
       a.t.setAttribute('x',(best.side>0?xr:xl).toFixed(1));a.t.setAttribute('y',(b.ly+.33*fs).toFixed(1));
@@ -214,7 +216,7 @@ function drawYear(){
     out.push(`<div class="ev${w.dead?' gone':''}">${chip(p,cc)}<div><b>${esc(p.n)}</b><span class="pl2">${esc(w.dead?gone(p):w.s.n+'(' +w.s.d+')')}</span>${w.dead?'':sx}${w.dead?'':`<p>${esc(w.s.t)}</p>`}</div></div>`);
     if(w.dead)return;
     const c=marker(p,cc,w.s.p[0],w.s.p[1],false);
-    const tx=Object.assign(el('text',{class:'pl','data-s':'1',fill:cc}),{textContent:p.n});
+    const tx=Object.assign(el('text',{class:'pl','data-s':'1',fill:cc}),{textContent:p.ln||p.n});
     const ln=el('line',{stroke:cc,'stroke-opacity':.6});
     g.append(ln,c,tx);
   });
@@ -328,7 +330,7 @@ function drawMulti(){
         if(!cur||cur.key!==key){cur={key,a:[pts[k-1]]};tr.append(cur.e=el('path',{class:'tr','data-k':key,stroke:cc}))}
         cur.a.push(pts[k]);cur.e.setAttribute('d',dstr(cur.a.map(q=>[q[0].toFixed(1),q[1].toFixed(1)])))}}
     const c=marker(p,cc,w.x,w.y,w.unc);
-    const tx=Object.assign(el('text',{class:'pl'+(w.unc?' unc':''),'data-s':'1',fill:cc}),{textContent:p.n});
+    const tx=Object.assign(el('text',{class:'pl'+(w.unc?' unc':''),'data-s':'1',fill:cc}),{textContent:p.ln||p.n});
     const ln=el('line',{stroke:cc,'stroke-opacity':.6});g.append(ln,c,tx);
     const where=w.moving?`${w.from.n} → ${w.to.n}へ移動中${w.unc?'(時期は推定)':''}`:`${w.s.n}(${w.s.d})${w.unc?' ※この時期の所在ははっきりしない':''}`;
     out.push(`<div class="ev${w.unc?' unc':''}">${chip(p,cc)}<div><b>${esc(p.n)}</b>${hn}${stanceChip(p,T)}<p class="wh">${esc(where)}</p>${!w.moving&&w.fresh?`<p>${esc(w.s.t)}</p>`:''}</div></div>`)}
