@@ -31,7 +31,7 @@ const isCoast=i=>D.people[i].kind==='coast';
 function cumOf(q){const c=[0];for(let k=1;k<q.length;k++)c.push(c[k-1]+Math.hypot(q[k][0]-q[k-1][0],q[k][1]-q[k-1][1]));return c}
 function cut(q,c,t){if(t>=c[c.length-1])return q;const o=[q[0]];let k=1;for(;k<q.length&&c[k]<=t;k++)o.push(q[k]);if(k<q.length){const f=(t-c[k-1])/(c[k]-c[k-1]||1);o.push([q[k-1][0]+(q[k][0]-q[k-1][0])*f,q[k-1][1]+(q[k][1]-q[k-1][1])*f])}return o}
 const PATHS=D.people.map(pathOf);
-const GROUPS=[['baku','幕末・明治'],['edo','江戸の旅人']];
+const GROUPS=[['baku','幕末・明治'],['edo','江戸']];
 function renderWho(){$('who').innerHTML=GROUPS.map(([g,label])=>{const ps=D.people.map((p,i)=>[p,i]).filter(([p])=>p.group===g);if(!ps.length)return'';
   return`<div class="wg"><span>${esc(label)}</span>${ps.map(([p,i])=>`<button data-i="${i}" aria-pressed="${i===sel}"><i style="background:${col(p)}"></i>${esc(p.n)}</button>`).join('')}</div>`}).join('')}
 const dstr=a=>'M'+a.map(q=>q.join(',')).join('L');
