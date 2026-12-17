@@ -9,7 +9,7 @@
 | 中国の王朝と国境の移り変わり | https://claude.ai/artifact/F8ZZWJrNyAp4YdieM8tBTS | 726e36b5-cf35-4a7c-9832-9dd5a5a81f0d | 公開中 | 殷〜現在の20時代。玄奘・李白・杜甫・マルコ・ポーロの足取り |
 | フランスの国境の移り変わり | https://claude.ai/artifact/AvwiJf4UpTeePH6uZbTEAo | 506a62a3-8061-4f7c-b2bf-0cce070b26bc | 公開中 | フランク王国〜現在の15時代。ジャンヌ・ダルクの足取り |
 | 植民地帝国の移り変わり | https://claude.ai/artifact/9SdL4E1jMrXpdUc4yHopwp | 445d177f-9e3a-46ba-8299-6d00d541b677 | 非公開 | 1550年頃〜現在の9時点。列強ごとの強調と面積の棒グラフ |
-| 日本の人物の足跡 | https://claude.ai/artifact/WKvsRm8uog1HsszUvB47i6 | ed7d9b72-7471-496a-b8cf-d43274e0589f | 公開中 | 幕末・明治の37人と新選組、松尾芭蕉・伊能忠敬。「年で見る」と、複数人を月ごとに動かす「同時に見る」つき |
+| 日本の人物の足跡 | https://claude.ai/artifact/WKvsRm8uog1HsszUvB47i6 | ed7d9b72-7471-496a-b8cf-d43274e0589f | 公開中 | 幕末・明治の42人と新選組、松尾芭蕉・伊能忠敬。「年で見る」と、複数人を月ごとに動かす「同時に見る」つき |
 
 最初に参考にした Deep Time(地質シミュレーター)は組織外の作者のものなので、シリーズには含めず、自分のサイトにも載せない。
 
