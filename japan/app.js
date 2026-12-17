@@ -202,7 +202,7 @@ function where(p,Y){
   const dead=Y>p.death;
   return{s,i,dead};
 }
-function wareki(y){const E=[[1912,'大正'],[1868,'明治'],[1865,'慶応'],[1864,'元治'],[1861,'文久'],[1860,'万延'],[1854,'安政'],[1848,'嘉永']];for(const[s,n]of E)if(y>=s){const k=y-s+1;return`${n}${k===1?'元':k}年`}return''}
+function wareki(y){const E=[[1912,'大正'],[1868,'明治'],[1865,'慶応'],[1864,'元治'],[1861,'文久'],[1860,'万延'],[1854,'安政'],[1848,'嘉永'],[1711,''],[1704,'宝永'],[1688,'元禄'],[1684,'貞享'],[1681,'天和'],[1673,'延宝'],[1661,'寛文'],[1658,'万治'],[1655,'明暦'],[1652,'承応'],[1648,'慶安'],[1644,'正保'],[1624,'寛永']];for(const[s,n]of E)if(y>=s){if(!n)return'';const k=y-s+1;return`${n}${k===1?'元':k}年`}return''}
 function drawYear(){
   year=+$('ys').value;$('yv').textContent=year;
   $('yw').textContent=wareki(year);
@@ -229,7 +229,7 @@ function setYPlay(on){clearInterval(ytimer);ytimer=0;$('yplay').textContent=on?'
 // 出身藩は通称でまとめた記号(p.hk)。色は D.hans(meta.py の HANS)。同じ藩の人物は点の形(丸・四角・三角…)で見分ける
 const HK=Object.fromEntries(D.hans.map(([k,n,c,cd])=>[k,{n,c,cd}]));
 const hcol=k=>dark()?(HK[k]||HK.other).cd:(HK[k]||HK.other).c;
-{const cnt={};for(const p of D.people)if(p.group==='baku'){const k=HK[p.hk]?p.hk:'other';p.sh=cnt[k]=(cnt[k]??-1)+1}}
+{const cnt={};for(const p of D.people)if(p.group==='baku'||p.hk){const k=HK[p.hk]?p.hk:'other';p.sh=cnt[k]=(cnt[k]??-1)+1}}
 // 形の番号 n: 0丸 1四角 2三角 3菱形 4逆三角 5六角形 6五角形 7星。8人目からは同じ順で中抜きにする
 function shapeD(n,x,y,r){const k=n%8,f=v=>v.toFixed(2);
   if(k===0)return`M${f(x-r)},${f(y)}a${f(r)},${f(r)} 0 1,0 ${f(2*r)},0a${f(r)},${f(r)} 0 1,0 ${f(-2*r)},0Z`;
@@ -271,7 +271,8 @@ function timeline(p){const st=p.stops,tl=[{x:st[0].p[0],y:st[0].p[1],t:ARR(st[0]
     tl.push({x:a.p[0],y:a.p[1],t:dep,i:j-1,u:0,m:''});
     for(let k=1;k<poly.length;k++)tl.push({x:poly[k][0],y:poly[k][1],t:dep+dur*(L?c[k]/L:1),i:k===poly.length-1?j:j-1,u,m:s.m})}
   return tl}
-const TLS=D.people.map(p=>p.group==='baku'?timeline(p):null);
+const TLS=D.people.map(p=>p.kind!=='coast'?timeline(p):null);
+const canMulti=i=>i>=0&&!!TLS[i];
 // m が dash の地点(没後の埋葬地など)は本人の移動ではないので、亡くなった時期の判定から外す
 // 最後の地点が幅(y2)を持ち、その終わりが没年なら、y2 を亡くなった時期とする
 const deadAt=p=>{const ls=p.stops.filter(s=>s.m!=='dash'),l=ls[ls.length-1];return Math.floor(l.y)===p.death?l.y:l.y2&&Math.floor(l.y2)===p.death?l.y2:p.death+.5};
@@ -285,24 +286,27 @@ function at(pi,T){const p=D.people[pi],tl=TLS[pi];if(T<tl[0].t)return null;
     return{x:r.x,y:r.y,moving:true,from:p.stops[a.i],to:p.stops[tl[j].i],unc:!!b.u}}
   const s=p.stops[a.i],cov=s.q==='r'?T<=s.y2:T-ARR(s)<=1;
   return{x:r.x,y:r.y,s,idx:a.i,unc:!cov,fresh:T-ARR(s)<.25}}
-let mset='satcho',msel=new Set(),mrange=[1853,1878.99],mtimer=0;
+let mset='satcho',msel=new Set(),mrange=[1853,1878.99],mtimer=0,mstep=1;
+// 自由に選んだときの範囲: 幕末・明治の人物だけなら1853〜1878年、江戸の人物を含むときは選んだ人の生涯に合わせる
+function freeRange(){const ps=[...msel].map(i=>D.people[i]);if(ps.every(p=>p.group==='baku'))return[1853,1878.99];
+  return[Math.min(...[...msel].map(i=>TLS[i][0].t)),Math.max(...ps.map(p=>deadAt(p)))+.1]}
 // スライダーの範囲は、見ている期間(セットの t0〜t1。全員と自由に選んだときは1853〜1878年)に合わせる
 function applyRange(){$('ms').min=Math.floor(mrange[0]*12);$('ms').max=Math.floor(mrange[1]*12)}
 const mT=()=>(+$('ms').value+.5)/12;
 function useSet(id){const S=D.sets.find(s=>s.id===id);mset=id;
-  if(S){msel=new Set(S.who.map(w=>D.people.findIndex(p=>p.id===w)));mrange=[S.t0,S.t1]}
-  else{msel=new Set(BAKU);mrange=[1853,1878.99]}
+  if(S){msel=new Set(S.who.map(w=>D.people.findIndex(p=>p.id===w)));mrange=[S.t0,S.t1];mstep=S.step||1}
+  else{msel=new Set(BAKU);mrange=[1853,1878.99];mstep=1}
   applyRange();$('ms').value=Math.floor(mrange[0]*12)}
 function mHash(){return mset?'set-'+mset:'with-'+[...msel].map(i=>D.people[i].id).join('.')}
 function mFromHash(h){
   if(h==='together'||h==='set-all'){useSet('all');return true}
   if(h.startsWith('set-')&&D.sets.some(s=>s.id===h.slice(4))){useSet(h.slice(4));return true}
-  if(h.startsWith('with-')){const ids=h.slice(5).split('.').map(x=>D.people.findIndex(p=>p.id===x&&p.group==='baku')).filter(i=>i>=0);
-    if(!ids.length)return false;mset=null;msel=new Set(ids);mrange=[1853,1878.99];applyRange();return true}
+  if(h.startsWith('with-')){const ids=h.slice(5).split('.').map(x=>D.people.findIndex(p=>p.id===x)).filter(canMulti);
+    if(!ids.length)return false;mset=null;msel=new Set(ids);mrange=freeRange();mstep=mrange[0]<1850?3:1;applyRange();return true}
   return false}
 function renderMulti(){
   $('msets').innerHTML=[...D.sets,{id:'all',n:'全員'}].map(S=>`<button data-s="${S.id}" aria-pressed="${S.id===mset}">${esc(S.n)}</button>`).join('');
-  $('mwho').innerHTML=BAKU.map(i=>{const p=D.people[i];return`<button data-i="${i}" aria-pressed="${msel.has(i)}">${chip(p,colorBy==='h'?hcol(p.hk):col(p))}${esc(p.n)}</button>`}).join('');
+  $('mwho').innerHTML=[...BAKU,...[...msel].filter(i=>!BAKU.includes(i)).sort((a,b)=>a-b)].map(i=>{const p=D.people[i];return`<button data-i="${i}" aria-pressed="${msel.has(i)}">${chip(p,colorBy==='h'?hcol(p.hk):col(p))}${esc(p.n)}</button>`}).join('');
   const S=D.sets.find(s=>s.id===mset);
   $('mnote').innerHTML=S?esc(S.note)+(S.todo?`<span class="todo">準備中: ${S.todo.map(esc).join('・')}</span>`:''):mset==='all'?'幕末・明治の全員を同時に動かす。名前が重なる場所では寄せて並べる。':'選んだ人物を同時に動かす。セットを選び直すか、人物を押して足し引きできる。';
 }
@@ -353,15 +357,15 @@ function applyMulti(u){
   const done=[];for(const t of $('evg').querySelectorAll('text')){const x=+t.dataset.x,y=+t.dataset.y,n=done.filter(q=>Math.abs(q[0]-x)<90*u&&Math.abs(q[1]-y)<30*u).length;done.push([x,y]);
     t.setAttribute('x',(x-9*u).toFixed(1));t.setAttribute('y',(y-9*u-n*19*u).toFixed(1))}
 }
-// 再生: 1こまで1か月(明治に入った1870年以降は3か月)。範囲の終わりで止まる
+// 再生: 1こまで1か月(明治に入った1870年以降は3か月。江戸のセットはセットの step)。範囲の終わりで止まる
 function setMPlay(on){clearInterval(mtimer);mtimer=0;$('mplay').textContent=on?'❚❚':'▶';$('mplay').setAttribute('aria-label',on?'一時停止':'月を進めて再生');
   if(!on)return;const end=Math.floor(mrange[1]*12);if(+$('ms').value>=end)$('ms').value=Math.floor(mrange[0]*12);drawMulti();
-  mtimer=setInterval(()=>{const v=+$('ms').value;if(v>=end)return setMPlay(false);$('ms').value=Math.min(end,v+(v>=1870*12?3:1));drawMulti()},RM?900:520)}
+  mtimer=setInterval(()=>{const v=+$('ms').value;if(v>=end)return setMPlay(false);$('ms').value=Math.min(end,v+Math.max(mstep,v>=1870*12?3:1));drawMulti()},RM?900:520)}
 applyRange();
 $('ms').addEventListener('input',()=>{setMPlay(false);drawMulti()});$('mplay').onclick=()=>setMPlay(!mtimer);
 $('msets').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;setMPlay(false);useSet(b.dataset.s);renderMulti();zoomTo(mBox());drawMulti();setHash(mHash())});
 $('mwho').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const i=+b.dataset.i;
-  if(msel.has(i))msel.delete(i);else msel.add(i);mset=null;mrange=[1853,1878.99];applyRange();renderMulti();if(msel.size)zoomTo(mBox());drawMulti();setHash(mHash())});
+  if(msel.has(i))msel.delete(i);else msel.add(i);mset=null;mrange=msel.size?freeRange():[1853,1878.99];mstep=mrange[0]<1850?3:1;applyRange();renderMulti();if(msel.size)zoomTo(mBox());drawMulti();setHash(mHash())});
 $('mev').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const e=D.events.find(x=>x.id===b.dataset.e);setMPlay(false);$('ms').value=Math.floor(e.y*12);drawMulti()});
 $('colorBox').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)setColorBy(b.dataset.c)});
 // --- 切り替え ---
