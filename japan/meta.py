@@ -269,6 +269,11 @@ META = {
     # 木喰・菅江真澄は藩に属さない旅人なので「その他」
     'mokujiki': dict(han='甲斐の出身', hn='遊行僧', hk='other', pos=[]),
     'masumi': dict(han='三河の出身', hn='旅人・文人。晩年は秋田藩の地誌づくり', hk='other', pos=[]),
+    # 2026-12-17 追加の江戸の4人。仙台藩・伊勢(紀州藩領)・水沢は人物が少ないので「その他」
+    'hasekura': dict(han='仙台藩', hn='伊達政宗の家臣。慶長遣欧使節の大使', hk='other', pos=[]),
+    'kodayu': dict(han='伊勢の出身', hn='廻船の船頭', hk='other', pos=[]),
+    'choei': dict(han='水沢(仙台藩の一門・留守家の領地)の出身', hn='蘭方医', hk='other', pos=[]),
+    'manjiro': dict(han='土佐藩', hn='漁師の出身。1853年に幕臣', pos=[]),
 }
 
 # 代表的な出来事(16件)。重要度の順位は付けない。
