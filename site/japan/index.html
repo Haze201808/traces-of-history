@@ -67,7 +67,7 @@ header p{margin:0;font-size:14px;color:var(--mute)}
 <style>
 .side h2{margin:0;font-size:clamp(28px,3.6vw,40px);line-height:1.1;font-weight:700}
 .side h2 small{font-size:15px;font-weight:500;color:var(--mute);margin-left:10px}
-.who{display:grid;gap:8px;margin:0 0 14px}.wg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.wg>span{font-size:13px;color:var(--mute);width:100%}
+.who{display:grid;gap:8px;margin:0 0 14px}.wg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.wg>span{font-size:13px;color:var(--mute);width:100%}.wtab{margin:0}.wtab small{font-size:12px;opacity:.7;margin-left:2px}
 .hk{color:light-dark(#2f4f6a,#a9cbe6)}.hk em{font-style:normal;font-size:11.5px;border:1px solid currentColor;border-radius:4px;padding:0 5px;margin-right:6px}
 #cap .hk{font-family:"Noto Serif JP",serif}
 .who button{min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-size:15px;display:flex;align-items:center;gap:8px}
@@ -184,12 +184,17 @@ const isCoast=i=>D.people[i].kind==='coast';
 function cumOf(q){const c=[0];for(let k=1;k<q.length;k++)c.push(c[k-1]+Math.hypot(q[k][0]-q[k-1][0],q[k][1]-q[k-1][1]));return c}
 function cut(q,c,t){if(t>=c[c.length-1])return q;const o=[q[0]];let k=1;for(;k<q.length&&c[k]<=t;k++)o.push(q[k]);if(k<q.length){const f=(t-c[k-1])/(c[k]-c[k-1]||1);o.push([q[k-1][0]+(q[k][0]-q[k-1][0])*f,q[k-1][1]+(q[k][1]-q[k-1][1])*f])}return o}
 const PATHS=D.people.map(pathOf);
-const GROUPS=[['baku','幕末・明治'],['edo','江戸']];
+// 時代の切り替え(時代順に江戸を左)。押した時代の人物ボタンだけを出し、開いている時代をもう一度押すと畳む
+const GROUPS=[['edo','江戸'],['baku','幕末・明治']];
+let wgrp=null; // null=選んでいる人物の時代を開く、''=畳む、ほか=その時代を開く
+const openGroup=()=>wgrp===null?D.people[sel].group:wgrp;
 // 人物ボタンは没年(組織は解散)の早い順。同じ年は最後の地点の時期、その次は元の並び
 const DK=p=>{const ls=p.stops.filter(s=>s.m!=='dash'),l=ls[ls.length-1];return p.death+(Math.floor(l.y)===p.death?l.y-p.death:.5)};
 const byDeath=(a,b)=>DK(D.people[a])-DK(D.people[b])||a-b;
-function renderWho(){$('who').innerHTML=GROUPS.map(([g,label])=>{const ps=D.people.map((p,i)=>[p,i]).filter(([p])=>p.group===g).sort((a,b)=>byDeath(a[1],b[1]));if(!ps.length)return'';
-  return`<div class="wg"><span>${esc(label)}</span>${ps.map(([p,i])=>`<button data-i="${i}" aria-pressed="${i===sel}"><i style="background:${col(p)}"></i>${esc(p.n)}</button>`).join('')}</div>`}).join('')}
+function renderWho(){const og=openGroup();
+  $('who').innerHTML=`<div class="seg wtab" role="group" aria-label="時代">${GROUPS.map(([g,label])=>`<button data-g="${g}" aria-pressed="${g===og}" aria-expanded="${g===og}">${esc(label)}<small>${D.people.filter(p=>p.group===g).length}</small></button>`).join('')}</div>`+
+  GROUPS.filter(([g])=>g===og).map(([g,label])=>{const ps=D.people.map((p,i)=>[p,i]).filter(([p])=>p.group===g).sort((a,b)=>byDeath(a[1],b[1]));if(!ps.length)return'';
+  return`<div class="wg" aria-label="${esc(label)}">${ps.map(([p,i])=>`<button data-i="${i}" aria-pressed="${i===sel}"><i style="background:${col(p)}"></i>${esc(p.n)}</button>`).join('')}</div>`}).join('')}
 const dstr=a=>'M'+a.map(q=>q.join(',')).join('L');
 renderWho();
 // --- 人物モード ---
@@ -209,7 +214,7 @@ function drawPerson(){
   $('pname').innerHTML=`${esc(p.n)}<small>${esc(p.yomi)}</small>`;$('plife').textContent=p.life;$('pintro').textContent=p.intro;$('pnote').textContent=p.note||'';$('pnote').hidden=!p.note;
   $('pplay').style.background=col(p);$('pplay').style.color=fg(p);$('cap').classList.toggle('cc',!!P.coast);$('pplay').textContent='▶ 足跡を再生';
   $('stops').innerHTML=p.stops.map((s,i)=>`<li data-i="${i}" tabindex="0"><span class="no" style="background:${col(p)};color:${fg(p)}">${i+1}</span><div><b>${esc(s.n)}</b><span class="d">${esc(s.d)}</span><p>${esc(s.t)}</p>${s.h?`<p class="hk"><em>句</em>${esc(s.h)}</p>`:''}</div></li>`).join('');
-  for(const b of $('who').querySelectorAll('button'))b.setAttribute('aria-pressed',+b.dataset.i===sel);
+  for(const b of $('who').querySelectorAll('.wg button'))b.setAttribute('aria-pressed',+b.dataset.i===sel);
   $('cap').hidden=true;hi=-1;
   zoomTo(bboxOf(P.pts,1.25,300));
 }
@@ -568,7 +573,9 @@ function setMode(m){
   if(m==='p'){drawPerson();setHash(D.people[sel].id)}else if(m==='m'){if(!msel.size&&mset)useSet(mset);renderMulti();zoomTo(mBox());drawMulti();setHash(mHash())}else{zoomTo([0,0,D.W,D.H]);requestAnimationFrame(()=>{zoomTo(bboxOf([[D.jbox[0],D.jbox[1]],[D.jbox[0]+D.jbox[2],D.jbox[1]+D.jbox[3]]],1.02,0));drawYear()});setHash('year')}
 }
 function setHash(h){if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h)}
-$('who').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;stopPlay(true);sel=+b.dataset.i;drawPerson();setHash(D.people[sel].id)});
+$('who').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.g){wgrp=openGroup()===b.dataset.g?'':b.dataset.g;renderWho();return}
+  stopPlay(true);sel=+b.dataset.i;drawPerson();setHash(D.people[sel].id)});
 $('pplay').onclick=togglePlay;
 $('stops').addEventListener('pointerover',ev=>{if(RP.on)return;const li=ev.target.closest('li');if(li)hilite(+li.dataset.i)});
 $('stops').addEventListener('focusin',ev=>{const li=ev.target.closest('li');if(li)hilite(+li.dataset.i)});
@@ -576,7 +583,7 @@ $('stops').addEventListener('pointerleave',()=>{if(!RP.on&&$('cap').hidden)hilit
 $('route').addEventListener('click',ev=>{const g=ev.target.closest('.st');if(!g||RP.on)return;const i=+g.dataset.i;showCap(i)});
 $('mP').onclick=()=>setMode('p');$('mY').onclick=()=>setMode('y');$('mM').onclick=()=>setMode('m');
 $('ys').addEventListener('input',()=>{setYPlay(false);drawYear()});$('yplay').onclick=()=>setYPlay(!ytimer);
-function fromHash(){const h=decodeURIComponent(location.hash.slice(1));if(h==='year')return setMode('y');if(mFromHash(h))return setMode('m');const i=D.people.findIndex(p=>p.id===h);if(i>=0)sel=i;setMode('p')}
+function fromHash(){const h=decodeURIComponent(location.hash.slice(1));wgrp=null;if(h==='year')return setMode('y');if(mFromHash(h))return setMode('m');const i=D.people.findIndex(p=>p.id===h);if(i>=0)sel=i;renderWho();setMode('p')}
 addEventListener('hashchange',fromHash);
 const ro=new ResizeObserver(()=>{if(target){vb=mode==='p'?bboxOf(PATHS[sel].pts,1.25,300):mode==='m'?mBox():bboxOf([[D.jbox[0],D.jbox[1]],[D.jbox[0]+D.jbox[2],D.jbox[1]+D.jbox[3]]],1.02,0);apply()}});ro.observe(svg);
 new MutationObserver(()=>{const m=mode;renderWho();if(m==='m'){renderMulti();drawMulti()}else setMode(m)}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
