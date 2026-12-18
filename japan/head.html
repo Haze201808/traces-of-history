@@ -4,21 +4,26 @@
 <title>日本の人物の足跡</title>
 <meta name="claude:search" content="坂本龍馬・土方歳三・勝海舟・西郷隆盛・高杉晋作・吉田松陰・桂小五郎・久坂玄瑞・大久保利通・陸奥宗光・徳川慶喜・島津斉彬・岩倉具視・武市半平太・後藤象二郎・大村益次郎・松平容保・近藤勇・永倉新八・斎藤一・中岡慎太郎・山内容堂・岡田以蔵・河上彦斎・田中新兵衛・中村半次郎・井伊直弼・小栗忠順・松平春嶽・伊藤博文・徳川斉昭・真木和泉・渋沢栄一・アーネスト・サトウ・沖田総司・原田左之助・マシュー・ペリー・三条実美・和宮・篤姫・島津久光・小松帯刀・ジョン万次郎の43人と、新選組・海援隊(亀山社中)・陸援隊・奇兵隊の4つの組織、『おくのほそ道』の松尾芭蕉が、どこを旅し、戦い、どこで最期を迎えたかを日本地図でたどるページ。芭蕉は句を詠んだ場所と句を添える。伊能忠敬は測量した海岸線を回ごとに描き、再生すると日本列島の輪郭が浮かび上がる。平賀源内の長崎・秩父・秋田、葛飾北斎の名古屋・小布施への旅、間宮林蔵の樺太探検、仏像を彫りながら全国を巡った木喰、東北と蝦夷地を40年以上歩いた菅江真澄、『大日本史』の史料を集めて回った佐々宗淳(助さん)と徳川光圀・安積澹泊(格さん)の水戸の3人、慶長遣欧使節の支倉常長、ロシアから帰った大黒屋光太夫、蛮社の獄から逃げ続けた高野長英もたどれる。人物を選ぶと足跡が線で描かれ、再生すると出来事を追って順に進む。年を動かすと、その年に43人と4つの組織がどこにいたかが地図に並ぶ。「同時に見る」では、薩長同盟・京都の攻防・戊辰戦争などのセットや好きな人物を選び、月ごとに同時に動かせる。藩と、年ごとの立場(幕府・公武合体・尊王攘夷・倒幕・新政府)で色分けでき、桜田門外の変や禁門の変など代表的な出来事が関わった人物とともに浮かび上がる。和紙の歴史地図のような見た目。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- 文字の読み込みを軽くするため、Webフォントは題字「日本の人物の足跡」の文字だけを読む(text= で切り出すと約2KB)。
+本文・地図の文字は端末の日本語フォントで描く(--serif と --sans には Noto Serif JP を入れない。入れると題字用に切り出した数文字だけが混ざる)。題字を変えたら text= も直す。
+media=print→all の切り替えで、フォントの読み込みが表示を止めないようにしている。 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700&amp;text=%E6%97%A5%E6%9C%AC%E3%81%AE%E4%BA%BA%E7%89%A9%E3%81%AE%E8%B6%B3%E8%B7%A1&amp;display=swap" media="print" onload="this.media='all'">
 <style>
 /* VOICE: 歴史好きのための落ち着いた地図帳。人物の動きが主役
    IDEA: 和紙の日本地図に、5人の足跡を色の糸で縫っていく
    PICTURE: 縦に長い日本地図。選んだ人物の道筋と番号、再生で進む点。年で見ると5人の居場所が並ぶ
-   COLOUR and TYPE: 和紙(夜は墨)の地、人物ごとの5色。Noto Serif JP + Noto Sans JP
+   COLOUR and TYPE: 和紙(夜は墨)の地、人物ごとの5色。題字だけ Noto Serif JP、ほかは端末の明朝・ゴシック
    LAYOUT: 左に地図、右に人物と出来事の一覧。狭い画面では縦に積む */
 :root{color-scheme:light dark;
+--serif:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif CJK JP","Source Han Serif JP",serif;
+--sans:system-ui,-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Noto Sans JP","Yu Gothic UI","Meiryo",sans-serif;
 --bg:light-dark(#efe8d8,#101417);--ink:light-dark(#1f1b16,#ebe4d4);--mute:light-dark(#6c6355,#9d9686);
 --sea:light-dark(#d5dcd7,#0f1a20);--land:light-dark(#e8dec6,#28261f);--edge:light-dark(#c4b698,#3f3b33);--other:light-dark(#ddd5c2,#1d1d1a);
 --line:light-dark(rgba(31,27,22,.16),rgba(235,228,212,.14));--card:light-dark(#f7f2e7,#171c20);--han:light-dark(rgba(150,90,40,.12),rgba(230,170,110,.10))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
-.sf{font-family:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--sans);overflow-x:clip}
+.sf{font-family:var(--serif)}h1.sf{font-family:"Noto Serif JP",var(--serif)}
 button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -30,7 +35,7 @@ header p{margin:0;font-size:14px;color:var(--mute)}
 .tabs button{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:15px}
 .tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style>
-<header><h1 class="sf">日本の人物の足跡</h1><p>幕末・明治の43人と4つの組織(新選組・海援隊・陸援隊・奇兵隊)、江戸の13人(支倉常長・徳川光圀・佐々宗淳・安積澹泊・松尾芭蕉・木喰・平賀源内・伊能忠敬・大黒屋光太夫・菅江真澄・葛飾北斎・間宮林蔵・高野長英)</p></header>
+<header><h1 class="sf">日本の人物の足跡</h1><p>江戸の13人、幕末・明治の43人と4つの組織の足跡を地図でたどる。</p></header>
 <div class="tabs" role="group" aria-label="見かた"><button id="mP" aria-pressed="true">人物で見る</button><button id="mY" aria-pressed="false">年で見る(幕末・明治)</button><button id="mM" aria-pressed="false">同時に見る</button></div>
 <style>
 .main{max-width:1400px;margin:0 auto;padding:0 max(3vw,14px);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px 28px;align-items:start}
@@ -38,7 +43,7 @@ header p{margin:0;font-size:14px;color:var(--mute)}
 .fig svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .pref{fill:var(--land);stroke:var(--edge);stroke-width:.6;vector-effect:non-scaling-stroke}
 .pref.han{fill:light-dark(#e3d0ac,#33291c)}
-#map text{font-family:"Noto Serif JP",serif;paint-order:stroke;stroke:var(--sea);stroke-linejoin:round}
+#map text{font-family:var(--serif);paint-order:stroke;stroke:var(--sea);stroke-linejoin:round}
 .hanl{fill:light-dark(#8a5a2a,#d9a874)}.geo{fill:var(--mute)}
 .rl{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .halo{fill:none;stroke:var(--card);stroke-opacity:.85;stroke-linecap:round;stroke-linejoin:round}
@@ -47,14 +52,14 @@ header p{margin:0;font-size:14px;color:var(--mute)}
 .rv{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .done .rv{filter:drop-shadow(0 0 3px currentColor)}
 .prog{fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round}
-.st{cursor:pointer}.st circle{stroke:var(--card)}.st text{stroke:none!important;fill:#fff;font-weight:700;font-family:"Noto Sans JP",sans-serif;pointer-events:none}
+.st{cursor:pointer}.st circle{stroke:var(--card)}.st text{stroke:none!important;fill:#fff;font-weight:700;font-family:var(--sans);pointer-events:none}
 .mk{fill:light-dark(#e8b33a,#ffcf5a);stroke:var(--ink)}
 .pl{font-weight:700}
 #cap{position:absolute;left:10px;right:10px;bottom:10px;max-width:420px;background:color-mix(in srgb,var(--card) 95%,transparent);border:1px solid var(--line);border-radius:10px;padding:10px 14px;box-shadow:0 6px 20px rgba(0,0,0,.16);font-size:14px;line-height:1.55}
 @media(min-width:521px){#cap{max-width:min(420px,64%)}}
 #cap.cr{left:auto}#cap.ct{bottom:auto;top:10px}#cap.cc{max-width:min(320px,calc(100% - 20px))}
 @media(max-width:520px){#cap.cc p{display:none}}#cap.mini p{display:none}
-#cap[hidden]{display:none}#cap b{font:700 17px "Noto Serif JP",serif}#cap span{color:var(--mute);font-size:13px;margin-left:8px}#cap p{margin:4px 0 0}
+#cap[hidden]{display:none}#cap b{font:700 17px var(--serif)}#cap span{color:var(--mute);font-size:13px;margin-left:8px}#cap p{margin:4px 0 0}
 @media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.fig{position:relative;top:0;max-height:none}
  /* 同時に見るときは、狭い画面でも地図を上に留めて、下の年月の操作と一緒に見られるようにする */
  .mm .fig{position:sticky;top:0;z-index:2;aspect-ratio:auto;height:min(52vh,92vw)}}
@@ -69,7 +74,7 @@ header p{margin:0;font-size:14px;color:var(--mute)}
 .side h2 small{font-size:15px;font-weight:500;color:var(--mute);margin-left:10px}
 .who{display:grid;gap:8px;margin:0 0 14px}.wg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.wg>span{font-size:13px;color:var(--mute);width:100%}.wtab{margin:0}.wtab small{font-size:12px;opacity:.7;margin-left:2px}
 .hk{color:light-dark(#2f4f6a,#a9cbe6)}.hk em{font-style:normal;font-size:11.5px;border:1px solid currentColor;border-radius:4px;padding:0 5px;margin-right:6px}
-#cap .hk{font-family:"Noto Serif JP",serif}
+#cap .hk{font-family:var(--serif)}
 .who button{min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-size:15px;display:flex;align-items:center;gap:8px}
 .who button i{width:12px;height:12px;border-radius:50%;display:inline-block}
 .who button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
@@ -80,7 +85,7 @@ header p{margin:0;font-size:14px;color:var(--mute)}
 ol.stops{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 ol.stops li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:7px 8px;border-radius:8px}
 ol.stops li.on,ol.stops li:focus{background:var(--card);outline:none}
-ol.stops .no{width:26px;height:26px;border-radius:50%;color:#fff;font:700 12px/26px "Noto Sans JP",sans-serif;text-align:center;margin-top:1px}
+ol.stops .no{width:26px;height:26px;border-radius:50%;color:#fff;font:700 12px/26px var(--sans);text-align:center;margin-top:1px}
 ol.stops b{font-weight:500}ol.stops .d{color:var(--mute);font-size:13.5px;margin-left:10px;white-space:nowrap}
 ol.stops p{margin:2px 0 0;font-size:14.5px;line-height:1.6}
 #yearBox[hidden],#personBox[hidden],#multiBox[hidden],#colorBox[hidden],#leg[hidden],.who[hidden]{display:none}
@@ -106,7 +111,7 @@ ol.stops p{margin:2px 0 0;font-size:14.5px;line-height:1.6}
 .mev button{width:100%;text-align:left;border:0;background:none;padding:6px 8px;border-radius:8px;min-height:40px}
 .mev button:hover{background:var(--card)}.mev button.now{background:var(--card);box-shadow:inset 3px 0 0 light-dark(#e8b33a,#ffcf5a)}.mev button.fut{opacity:.6}
 .mev b{font-weight:500;margin-right:8px}.mev span{color:var(--mute);font-size:13px}.mev .none{font-size:14px;color:var(--mute)}
-.yr{display:flex;align-items:baseline;gap:12px}.yr output{font:700 clamp(40px,6vw,56px)/1 "Noto Serif JP",serif;font-variant-numeric:tabular-nums}
+.yr{display:flex;align-items:baseline;gap:12px}.yr output{font:700 clamp(40px,6vw,56px)/1 var(--serif);font-variant-numeric:tabular-nums}
 .yr span{color:var(--mute)}
 .slider{display:flex;align-items:center;gap:10px;margin:10px 0 14px}
 .slider input{flex:1;accent-color:var(--ink);height:32px}
