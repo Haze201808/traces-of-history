@@ -202,7 +202,7 @@ function where(p,Y){
   const dead=Y>p.death;
   return{s,i,dead};
 }
-function wareki(y){const E=[[1912,'大正'],[1868,'明治'],[1865,'慶応'],[1864,'元治'],[1861,'文久'],[1860,'万延'],[1854,'安政'],[1848,'嘉永'],[1844,'弘化'],[1830,'天保'],[1818,'文政'],[1804,'文化'],[1801,'享和'],[1789,'寛政'],[1781,'天明'],[1772,'安永'],[1764,'明和'],[1751,'宝暦'],[1748,'寛延'],[1744,'延享'],[1741,'寛保'],[1736,'元文'],[1716,'享保'],[1711,'正徳'],[1704,'宝永'],[1688,'元禄'],[1684,'貞享'],[1681,'天和'],[1673,'延宝'],[1661,'寛文'],[1658,'万治'],[1655,'明暦'],[1652,'承応'],[1648,'慶安'],[1644,'正保'],[1624,'寛永'],[1615,'元和'],[1596,'慶長'],[1592,'文禄'],[1573,'天正'],[1570,'元亀']];for(const[s,n]of E)if(y>=s){if(!n)return'';const k=y-s+1;return`${n}${k===1?'元':k}年`}return''}
+function wareki(y){const E=[[1926,'昭和'],[1912,'大正'],[1868,'明治'],[1865,'慶応'],[1864,'元治'],[1861,'文久'],[1860,'万延'],[1854,'安政'],[1848,'嘉永'],[1844,'弘化'],[1830,'天保'],[1818,'文政'],[1804,'文化'],[1801,'享和'],[1789,'寛政'],[1781,'天明'],[1772,'安永'],[1764,'明和'],[1751,'宝暦'],[1748,'寛延'],[1744,'延享'],[1741,'寛保'],[1736,'元文'],[1716,'享保'],[1711,'正徳'],[1704,'宝永'],[1688,'元禄'],[1684,'貞享'],[1681,'天和'],[1673,'延宝'],[1661,'寛文'],[1658,'万治'],[1655,'明暦'],[1652,'承応'],[1648,'慶安'],[1644,'正保'],[1624,'寛永'],[1615,'元和'],[1596,'慶長'],[1592,'文禄'],[1573,'天正'],[1570,'元亀']];for(const[s,n]of E)if(y>=s){if(!n)return'';const k=y-s+1;return`${n}${k===1?'元':k}年`}return''}
 function drawYear(){
   year=+$('ys').value;$('yv').textContent=year;
   $('yw').textContent=wareki(year);
@@ -260,7 +260,7 @@ function renderLegend(){const L=$('leg');L.hidden=colorBy==='p';
     L.innerHTML=D.hans.filter(([k])=>on.has(k)).map(([k,n])=>`<span><i style="background:${hcol(k)}"></i>${esc(n)}</span>`).join('')+'<span class="lh">同じ藩の人物は点の形で見分ける</span>'}}
 function setColorBy(v){colorBy=v;for(const b of $('colorBox').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.c===v);
   if(mode==='y')drawYear();else if(mode==='m'){renderMulti();drawMulti()}renderLegend()}
-// --- 同時に見る(幕末は月送り) ---
+// --- 同時に見る(幕末は月送り、箱館戦争の後は年送り) ---
 // 地点の時期 y は年の小数(新暦)。q は日付の精度: d=日、m=月、省略=年まで、r=幅(y1〜y2)
 // 地点の間の移動は、着いた時期の直前に、道のりに応じた短い期間(江戸〜京都でおよそ半月)で動かす
 // 移動の時期が年までしか分からない区間と、着いてから1年以上たって所在がはっきりしない時期は、点線・薄い点で示す
@@ -288,18 +288,30 @@ function at(pi,T){const p=D.people[pi],tl=TLS[pi];if(T<tl[0].t)return null;
   if(b&&(a.x!==b.x||a.y!==b.y)){let j=r.k+1;while(tl[j].i!==undefined&&j<tl.length-1&&tl[j].i===a.i)j++;
     return{x:r.x,y:r.y,moving:true,from:p.stops[a.i],to:p.stops[tl[j].i],unc:!!b.u}}
   const s=p.stops[a.i],cov=s.q==='r'?T<=s.y2:T-ARR(s)<=1;
-  return{x:r.x,y:r.y,s,idx:a.i,unc:!cov,fresh:T-ARR(s)<.25}}
-let mset='satcho',msel=new Set(),mrange=[1853,1878.99],mtimer=0,mstep=1;
-// 自由に選んだときの範囲: 幕末・明治の人物だけなら1853〜1878年、江戸の人物を含むときは選んだ人の生涯に合わせる
-function freeRange(){const ps=[...msel].map(i=>D.people[i]);if(ps.every(p=>p.group==='baku'))return[1853,1878.99];
+  return{x:r.x,y:r.y,s,idx:a.i,unc:!cov,fresh:T-ARR(s)<Math.max(.25,mspan),arrived:ARR(s)>T-mspan}}
+let mset='satcho',msel=new Set(),mrange=[1853,1878.99],mtimer=0,mstep=1,mframes=[],mspan=1/12;
+// こまの並び(月の通し番号 年*12+月-1)。1869年6月(箱館戦争の終わり)までは1か月ずつ(江戸のセットは step か月ずつ)、
+// その後は1年ずつ(各年の12月)。1915年(永倉新八・斎藤一の没年)より後は、選んだ人物がどこかに着くか亡くなる年だけ残す
+const MONTHLY_END=1869*12+5,YEARLY_END=1915;
+function buildFrames(){const a=Math.floor(mrange[0]*12),b=Math.floor(mrange[1]*12),f=[],key=new Set();
+  for(const i of msel){const p=D.people[i];for(const s of p.stops)if(s.m!=='dash')key.add(Math.floor(ARR(s)));key.add(Math.floor(deadAt(p)))}
+  for(let m=a;m<=Math.min(b,MONTHLY_END);m+=mstep)f.push(m);
+  for(let Y=Math.floor(Math.max(a,MONTHLY_END+1)/12);Y*12<=b;Y++){if(Y>YEARLY_END&&!key.has(Y))continue;const m=Math.min(b,Y*12+11);if(m>(f[f.length-1]??-1))f.push(m)}
+  if(f[f.length-1]<b)f.push(b);return f}
+const ALLEND=()=>Math.max(...BAKU.map(i=>deadAt(D.people[i])))+.1;
+// 自由に選んだときの範囲: 幕末・明治の人物だけなら1853年から選んだ人の最後の没年まで、江戸の人物を含むときは選んだ人の生涯に合わせる
+function freeRange(){const ps=[...msel].map(i=>D.people[i]);if(ps.every(p=>p.group==='baku'))return[1853,Math.max(...ps.map(p=>deadAt(p)))+.1];
   return[Math.min(...[...msel].map(i=>TLS[i][0].t)),Math.max(...ps.map(p=>deadAt(p)))+.1]}
-// スライダーの範囲は、見ている期間(セットの t0〜t1。全員と自由に選んだときは1853〜1878年)に合わせる
-function applyRange(){$('ms').min=Math.floor(mrange[0]*12);$('ms').max=Math.floor(mrange[1]*12)}
-const mT=()=>(+$('ms').value+.5)/12;
+// スライダーはこまの番号で動かす。範囲は見ている期間(セットの t0〜t1。全員と自由に選んだときは上のとおり)
+function applyRange(){const cur=mframes.length?mM():-1;mframes=buildFrames();$('ms').min=0;$('ms').max=mframes.length-1;$('ms').value=cur<0?0:frameAt(cur)}
+const mM=()=>mframes[+$('ms').value]??mframes[0],mT=()=>(mM()+.5)/12;
+// 今のこまが表す期間(年)。前のこまから今のこままで
+const spanOf=k=>k>0?(mframes[k]-mframes[k-1])/12:mstep/12;
+const frameAt=m=>{let k=mframes.findIndex(x=>x>=m);return k<0?mframes.length-1:k};
 function useSet(id){const S=D.sets.find(s=>s.id===id);mset=id;
   if(S){msel=new Set(S.who.map(w=>D.people.findIndex(p=>p.id===w)));mrange=[S.t0,S.t1];mstep=S.step||1}
-  else{msel=new Set(BAKU);mrange=[1853,1878.99];mstep=1}
-  applyRange();$('ms').value=Math.floor(mrange[0]*12)}
+  else{msel=new Set(BAKU);mrange=[1853,ALLEND()];mstep=1}
+  applyRange();$('ms').value=0}
 function mHash(){return mset?'set-'+mset:'with-'+[...msel].map(i=>D.people[i].id).join('.')}
 function mFromHash(h){
   if(h==='together'||h==='set-all'){useSet('all');return true}
@@ -320,15 +332,20 @@ function mBox(){const pts=[];const[t0,t1]=mrange;
   const inn=pts.filter(([x,y])=>x>5&&x<D.W-5&&y>5&&y<D.H-5);
   return inn.length?bboxOf(inn,1.25,300):bboxOf([[D.jbox[0],D.jbox[1]],[D.jbox[0]+D.jbox[2],D.jbox[1]+D.jbox[3]]],1.02,0)}
 const linked=e=>e.who.some(w=>msel.has(D.people.findIndex(p=>p.id===w)));
-const evOn=(e,T)=>T>=e.y-1/24&&T<=(e.y2||e.y)+.25;
-function mlabel(T){const m=Math.floor(T*12+1e-6),Y=Math.floor(m/12);return[`${Y}年${m%12+1}月`,wareki(Y)]}
+// 年送りのこまでは、その1年の間にあった出来事を今の出来事とする
+const evOn=(e,T)=>T>=e.y-1/24&&T<=(e.y2||e.y)+Math.max(.25,mspan);
+function mlabel(T){const m=Math.floor(T*12+1e-6),Y=Math.floor(m/12);return[m>MONTHLY_END?`${Y}年`:`${Y}年${m%12+1}月`,wareki(Y)]}
+// 戻り値は、このこまで新しく読むもの(着いた地点の説明・亡くなった知らせ・始まった出来事)があるか。再生の速さに使う
 function drawMulti(){
-  const T=mT(),[lab,wr]=mlabel(T);$('mv').textContent=lab;$('mw').textContent=wr;
+  const k=+$('ms').value;mspan=spanOf(k);const T=mT(),[lab,wr]=mlabel(T),inWin=t=>t>T-mspan&&t<=T;let news=false;$('mv').textContent=lab;$('mw').textContent=wr;
   const g=$('people'),tr=$('trails'),eg=$('evg');g.innerHTML='';tr.innerHTML='';eg.innerHTML='';const out=[];
   for(const i of[...msel].sort((a,b)=>a-b)){const p=D.people[i],w=at(i,T),cc=pcol(p,T);
     if(!w){out.push(`<div class="ev gone">${chip(p,cc)}<div><b>${esc(p.n)}</b><span class="pl2">${p.org?'まだできていない':'まだ生まれていない'}</span></div></div>`);continue}
     const hn=`<span class="pl2">${esc(p.han||'')}${p.hn?'('+esc(p.hn)+')':''}</span>`;
-    if(w.dead){out.push(`<div class="ev gone">${chip(p,cc)}<div><b>${esc(p.n)}</b>${hn}<p>${gone(p)}(${esc(p.life)})</p></div></div>`);continue}
+    if(w.dead){const just=inWin(deadAt(p));news=news||just;
+      const msg=just?(mM()>MONTHLY_END?'この年に':mstep>1?'このころ':'この月に')+(p.org?'解散した':'亡くなった'):gone(p);
+      out.push(`<div class="ev gone">${chip(p,cc)}<div><b>${esc(p.n)}</b>${hn}<p>${msg}(${esc(p.life)})</p></div></div>`);continue}
+    if(!w.moving&&w.arrived)news=true;
     // それまでの足跡: 選んだ範囲の始めから今まで。時期のはっきりしない区間は点線
     const tl=TLS[i],t0=Math.max(mrange[0],tl[0].t);
     if(T>t0){const r0=lerpTL(tl,t0),pts=[[r0.x,r0.y,0,'']];for(const q of tl)if(q.t>t0&&q.t<T)pts.push([q.x,q.y,q.u,q.m]);
@@ -343,12 +360,12 @@ function drawMulti(){
     out.push(`<div class="ev${w.unc?' unc':''}">${chip(p,cc,T)}<div><b>${esc(p.n)}</b>${hn}${stanceChip(p,T)}<p class="wh">${esc(where)}</p>${!w.moving&&w.fresh?`<p>${esc(w.s.t)}</p>`:''}</div></div>`)}
   $('mst').innerHTML=out.join('')||'<p>人物を選ぶと、ここに今の居場所が出る。</p>';
   // 出来事: 選んだ人物に関わるものは名前つきで強く、ほかは小さな印だけ
-  for(const e of D.events){if(!evOn(e,T))continue;const on=linked(e);
+  for(const e of D.events){if(!evOn(e,T))continue;const on=linked(e);if(on&&inWin(e.y))news=true;
     const d=el('rect',{class:'evd'+(on?' on':''),'data-x':e.p[0],'data-y':e.p[1]});const t=el('title',{});t.textContent=`${e.n}(${e.d})`;d.append(t);eg.append(d);
     if(on)eg.append(Object.assign(el('text',{class:'evl','data-s':'.92','text-anchor':'end','data-x':e.p[0],'data-y':e.p[1]}),{textContent:e.n}))}
   const evs=D.events.filter(e=>(!msel.size||linked(e))&&e.y<=mrange[1]&&(e.y2||e.y)>=mrange[0]);
   $('mev').innerHTML=evs.map(e=>`<li><button data-e="${e.id}" class="${evOn(e,T)?'now':e.y>T?'fut':''}"><b>${esc(e.n)}</b><span>${esc(e.d)}・${esc(e.pl)}</span></button></li>`).join('')||'<li class="none">この範囲に、選んだ人物の関わる出来事はない。</li>';
-  renderLegend();apply();
+  renderLegend();apply();return news;
 }
 function applyMulti(u){
   for(const p of $('trails').querySelectorAll('path')){const k=p.dataset.k;p.setAttribute('stroke-width',((k==='u'?2.2:2.8)*u).toFixed(2));
@@ -360,16 +377,19 @@ function applyMulti(u){
   const done=[];for(const t of $('evg').querySelectorAll('text')){const x=+t.dataset.x,y=+t.dataset.y,n=done.filter(q=>Math.abs(q[0]-x)<90*u&&Math.abs(q[1]-y)<30*u).length;done.push([x,y]);
     t.setAttribute('x',(x-9*u).toFixed(1));t.setAttribute('y',(y-9*u-n*19*u).toFixed(1))}
 }
-// 再生: 1こまで1か月(明治に入った1870年以降は3か月。江戸のセットはセットの step)。範囲の終わりで止まる
-function setMPlay(on){clearInterval(mtimer);mtimer=0;$('mplay').textContent=on?'❚❚':'▶';$('mplay').setAttribute('aria-label',on?'一時停止':'月を進めて再生');
-  if(!on)return;const end=Math.floor(mrange[1]*12);if(+$('ms').value>=end)$('ms').value=Math.floor(mrange[0]*12);drawMulti();
-  mtimer=setInterval(()=>{const v=+$('ms').value;if(v>=end)return setMPlay(false);$('ms').value=Math.min(end,v+Math.max(mstep,v>=1870*12?3:1));drawMulti()},RM?900:520)}
+// 再生: こまを1つずつ進め、範囲の終わりで止まる。新しく読むものがあるこまは「年で見る」と同じ1.6秒、
+// ないこま(移動中や所在のはっきりしない時期)は0.52秒で送る
+const M_SLOW=1600,M_FAST=()=>RM?900:520;
+function setMPlay(on){clearTimeout(mtimer);mtimer=0;$('mplay').textContent=on?'❚❚':'▶';$('mplay').setAttribute('aria-label',on?'一時停止':'進めて再生');
+  if(!on)return;const end=mframes.length-1;if(+$('ms').value>=end)$('ms').value=0;
+  const tick=news=>{mtimer=setTimeout(()=>{const v=+$('ms').value;if(v>=end)return setMPlay(false);$('ms').value=v+1;tick(drawMulti())},news?M_SLOW:M_FAST())};
+  tick(drawMulti())}
 applyRange();
 $('ms').addEventListener('input',()=>{setMPlay(false);drawMulti()});$('mplay').onclick=()=>setMPlay(!mtimer);
 $('msets').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;setMPlay(false);useSet(b.dataset.s);renderMulti();zoomTo(mBox());drawMulti();setHash(mHash())});
 $('mwho').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const i=+b.dataset.i;
-  if(msel.has(i))msel.delete(i);else msel.add(i);mset=null;mrange=msel.size?freeRange():[1853,1878.99];mstep=mrange[0]<1850?3:1;applyRange();renderMulti();if(msel.size)zoomTo(mBox());drawMulti();setHash(mHash())});
-$('mev').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const e=D.events.find(x=>x.id===b.dataset.e);setMPlay(false);$('ms').value=Math.floor(e.y*12);drawMulti()});
+  if(msel.has(i))msel.delete(i);else msel.add(i);mset=null;mrange=msel.size?freeRange():[1853,ALLEND()];mstep=mrange[0]<1850?3:1;applyRange();renderMulti();if(msel.size)zoomTo(mBox());drawMulti();setHash(mHash())});
+$('mev').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const e=D.events.find(x=>x.id===b.dataset.e);setMPlay(false);$('ms').value=frameAt(Math.floor(e.y*12));drawMulti()});
 $('colorBox').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)setColorBy(b.dataset.c)});
 // --- 切り替え ---
 function setMode(m){
