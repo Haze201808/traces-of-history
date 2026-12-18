@@ -120,7 +120,7 @@ ol.stops p{margin:2px 0 0;font-size:14.5px;line-height:1.6}
  <div class="seg" id="colorBox" hidden><span>色分け</span><button data-c="h" aria-pressed="true">出身藩</button><button data-c="s" aria-pressed="false">その年の立場</button><button data-c="p" aria-pressed="false">人物ごと</button></div>
  <div class="leg" id="leg" hidden></div>
  <div id="yearBox" hidden><div class="yr"><output id="yv">1866</output><span id="yw"></span></div>
-  <div class="slider"><button id="yplay" aria-label="年を進めて再生">▶</button><input id="ys" type="range" min="1853" max="1899" step="1" value="1866" aria-label="年"></div>
+  <div class="slider"><button id="yplay" aria-label="年を進めて再生">▶</button><input id="ys" type="range" min="0" max="0" step="1" value="0" aria-label="年"></div>
   <div class="evs" id="evs" aria-live="polite"></div></div>
  <div id="multiBox" hidden>
   <p class="mlab">セット</p><div class="msets" id="msets"></div>
@@ -137,7 +137,7 @@ footer details{max-width:80ch}footer summary{cursor:pointer;color:var(--ink);min
 </style>
 <footer><details><summary>この地図について(精度と出典)</summary>
 <p><b>足跡は主な出来事の地点を結んだ概略である。</b>実際の道筋(街道や航路)を細かく追ったものではなく、地点の間の線は移動の向きを示す目安にすぎない。海路は点線で示した。斎藤一の最後の細い点線は、没後に葬られた地への線である。年は西暦の年で示し、月は旧暦と新暦のずれがあるため細かく書いていない。</p>
-<p>「年で見る」は、その年に起きた最後の出来事の場所を、その人物の居場所として表示している。1年の間に何度も移動している場合もある。元号は年の途中で改まることがあり、ここではその年に始まった元号で示した。</p>
+<p>「年で見る」は、その年に起きた最後の出来事の場所を、その人物の居場所として表示している。1年の間に何度も移動している場合もある。1915年までは1年ずつ進み、その後は誰かが移るか亡くなる年(1929年・1931年)だけを示す。「年で見る」と「同時に見る」の一覧は、生きている人を亡くなる時期が近い順に上に並べ、亡くなった人をその下に、亡くなったのが最近の順に並べた。元号は年の途中で改まることがあり、ここではその年に始まった元号で示した。</p>
 <p>芭蕉の『おくのほそ道』の日付は旧暦で示した(新暦ではおよそ1か月あと)。句の現代語訳は意味をとった大意である。</p>
 <p>伊能忠敬は、各回の測量で歩いた海岸線を、背景と同じ現在の海岸線(Natural Earth)で近似して描いた。実際の測量線や伊能図の形をなぞったものではなく、測量の範囲も概略である。江戸との往復など内陸の移動は省いた。破線は間宮林蔵および弟子たちによる測量の補完を示す。</p>
 <p>平賀源内・葛飾北斎・間宮林蔵の地点は、伝記で知られる主な滞在先を選んだ概略である。北斎は江戸の中で90回を超えて引っ越したと伝わるが、地図では代表的な場所だけを示した。間宮林蔵の樺太・大陸の地点は地図の範囲外にあるため、地図の上端に置いた。木喰・菅江真澄・水戸の3人(徳川光圀・佐々宗淳・安積澹泊)の地点も、残る像や日記・記録から選んだ概略である。木喰の年齢は、伝記での語られ方に合わせて数え年で示した。光圀の食べ物の話(ラーメン・餃子・チーズ・牛乳酒など)は伝承を多く含み、確かめられたものと区別して書いた。支倉常長・大黒屋光太夫・ジョン万次郎の外国の地点は地図の範囲外にあるため、地図の端に寄せて示した(メキシコ・スペイン・ローマ・ハワイ・アメリカは東端、ロシアは上端、マニラは南西の端)。高野長英の逃亡中の居場所は伝承を多く含む。道筋は街道・航路の概略で、実際の経路ではない。</p>
