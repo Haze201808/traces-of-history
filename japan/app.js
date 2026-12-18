@@ -32,7 +32,10 @@ function cumOf(q){const c=[0];for(let k=1;k<q.length;k++)c.push(c[k-1]+Math.hypo
 function cut(q,c,t){if(t>=c[c.length-1])return q;const o=[q[0]];let k=1;for(;k<q.length&&c[k]<=t;k++)o.push(q[k]);if(k<q.length){const f=(t-c[k-1])/(c[k]-c[k-1]||1);o.push([q[k-1][0]+(q[k][0]-q[k-1][0])*f,q[k-1][1]+(q[k][1]-q[k-1][1])*f])}return o}
 const PATHS=D.people.map(pathOf);
 const GROUPS=[['baku','幕末・明治'],['edo','江戸']];
-function renderWho(){$('who').innerHTML=GROUPS.map(([g,label])=>{const ps=D.people.map((p,i)=>[p,i]).filter(([p])=>p.group===g);if(!ps.length)return'';
+// 人物ボタンは没年(組織は解散)の早い順。同じ年は最後の地点の時期、その次は元の並び
+const DK=p=>{const ls=p.stops.filter(s=>s.m!=='dash'),l=ls[ls.length-1];return p.death+(Math.floor(l.y)===p.death?l.y-p.death:.5)};
+const byDeath=(a,b)=>DK(D.people[a])-DK(D.people[b])||a-b;
+function renderWho(){$('who').innerHTML=GROUPS.map(([g,label])=>{const ps=D.people.map((p,i)=>[p,i]).filter(([p])=>p.group===g).sort((a,b)=>byDeath(a[1],b[1]));if(!ps.length)return'';
   return`<div class="wg"><span>${esc(label)}</span>${ps.map(([p,i])=>`<button data-i="${i}" aria-pressed="${i===sel}"><i style="background:${col(p)}"></i>${esc(p.n)}</button>`).join('')}</div>`}).join('')}
 const dstr=a=>'M'+a.map(q=>q.join(',')).join('L');
 renderWho();
@@ -329,7 +332,7 @@ function mFromHash(h){
   return false}
 function renderMulti(){
   $('msets').innerHTML=[...D.sets,{id:'all',n:'全員'}].map(S=>`<button data-s="${S.id}" aria-pressed="${S.id===mset}">${esc(S.n)}</button>`).join('');
-  $('mwho').innerHTML=[...BAKU,...[...msel].filter(i=>!BAKU.includes(i)).sort((a,b)=>a-b)].map(i=>{const p=D.people[i];return`<button data-i="${i}" aria-pressed="${msel.has(i)}">${chip(p,colorBy==='h'?hcol(p.hk):col(p))}${esc(p.n)}</button>`}).join('');
+  $('mwho').innerHTML=[...[...BAKU].sort(byDeath),...[...msel].filter(i=>!BAKU.includes(i)).sort(byDeath)].map(i=>{const p=D.people[i];return`<button data-i="${i}" aria-pressed="${msel.has(i)}">${chip(p,colorBy==='h'?hcol(p.hk):col(p))}${esc(p.n)}</button>`}).join('');
   const S=D.sets.find(s=>s.id===mset);
   $('mnote').innerHTML=S?esc(S.note)+(S.todo?`<span class="todo">準備中: ${S.todo.map(esc).join('・')}</span>`:''):mset==='all'?'幕末・明治の全員を同時に動かす。名前が重なる場所では寄せて並べる。':'選んだ人物を同時に動かす。セットを選び直すか、人物を押して足し引きできる。';
 }
