@@ -203,8 +203,16 @@ function where(p,Y){
   return{s,i,dead};
 }
 function wareki(y){const E=[[1926,'昭和'],[1912,'大正'],[1868,'明治'],[1865,'慶応'],[1864,'元治'],[1861,'文久'],[1860,'万延'],[1854,'安政'],[1848,'嘉永'],[1844,'弘化'],[1830,'天保'],[1818,'文政'],[1804,'文化'],[1801,'享和'],[1789,'寛政'],[1781,'天明'],[1772,'安永'],[1764,'明和'],[1751,'宝暦'],[1748,'寛延'],[1744,'延享'],[1741,'寛保'],[1736,'元文'],[1716,'享保'],[1711,'正徳'],[1704,'宝永'],[1688,'元禄'],[1684,'貞享'],[1681,'天和'],[1673,'延宝'],[1661,'寛文'],[1658,'万治'],[1655,'明暦'],[1652,'承応'],[1648,'慶安'],[1644,'正保'],[1624,'寛永'],[1615,'元和'],[1596,'慶長'],[1592,'文禄'],[1573,'天正'],[1570,'元亀']];for(const[s,n]of E)if(y>=s){if(!n)return'';const k=y-s+1;return`${n}${k===1?'元':k}年`}return''}
+// 「年で見る」のこま: 1853〜1915年(永倉新八・斎藤一の没年)は1年ずつ、その後は幕末・明治の誰かがどこかに着くか亡くなる年だけ(1929サトウ、1931渋沢)
+const YF=(()=>{const key=new Set(),ps=D.people.filter(p=>p.group==='baku');
+  for(const p of ps){for(const s of p.stops)if(s.m!=='dash')key.add(Math.floor(s.y));key.add(p.death)}
+  const end=Math.max(...ps.map(p=>p.death)),f=[];for(let Y=1853;Y<=end;Y++)if(Y<=1915||key.has(Y))f.push(Y);return f})();
+$('ys').min=0;$('ys').max=YF.length-1;$('ys').value=Math.max(0,YF.indexOf(year));
+// 一覧の並び: 生きている人は亡くなる(解散する)時期が近い順に上から、亡くなった人はその下に、亡くなったのが最近の順
+function byLife(rows){const ord=r=>r.st==='live'?0:r.st==='unborn'?1:2;
+  return rows.sort((a,b)=>ord(a)-ord(b)||(a.st==='dead'?deadAt(b.p)-deadAt(a.p):deadAt(a.p)-deadAt(b.p))||a.i-b.i).map(r=>r.h)}
 function drawYear(){
-  year=+$('ys').value;$('yv').textContent=year;
+  year=YF[+$('ys').value]??YF[0];$('yv').textContent=year;
   $('yw').textContent=wareki(year);
   const g=$('people');g.innerHTML='';const fa=$('faint');fa.innerHTML='';const out=[];
   D.people.forEach((p,i)=>{
@@ -213,18 +221,18 @@ function drawYear(){
     // その年までの足跡を薄く
     const cc=pcol(p,year+.5),sx=stanceChip(p,year+.5);
     const P=PATHS[i],k=P.stopAt[w.i];if(!w.dead)fa.append(el('path',{d:dstr(P.pts.slice(0,k+1)),fill:'none',stroke:cc,'stroke-opacity':.35,'stroke-linecap':'round','stroke-linejoin':'round'}));
-    out.push(`<div class="ev${w.dead?' gone':''}">${chip(p,cc,year+.5)}<div><b>${esc(p.n)}</b><span class="pl2">${esc(w.dead?gone(p):w.s.n+'(' +w.s.d+')')}</span>${w.dead?'':sx}${w.dead?'':`<p>${esc(w.s.t)}</p>`}</div></div>`);
+    out.push({p,i,st:w.dead?'dead':'live',h:`<div class="ev${w.dead?' gone':''}">${chip(p,cc,year+.5)}<div><b>${esc(p.n)}</b><span class="pl2">${esc(w.dead?gone(p):w.s.n+'(' +w.s.d+')')}</span>${w.dead?'':sx}${w.dead?'':`<p>${esc(w.s.t)}</p>`}</div></div>`});
     if(w.dead)return;
     const c=marker(p,cc,w.s.p[0],w.s.p[1],false,year+.5);
     const tx=Object.assign(el('text',{class:'pl','data-s':'1',fill:cc}),{textContent:p.ln||p.n});
     const ln=el('line',{stroke:cc,'stroke-opacity':.6});
     g.append(ln,c,tx);
   });
-  $('evs').innerHTML=out.join('')||'<p>この年に登場する人物はいない。</p>';renderLegend();
+  $('evs').innerHTML=byLife(out).join('')||'<p>この年に登場する人物はいない。</p>';renderLegend();
   apply();
 }
 function setYPlay(on){clearInterval(ytimer);ytimer=0;$('yplay').textContent=on?'❚❚':'▶';
-  if(on){if(+$('ys').value>=+$('ys').max)$('ys').value=1853;drawYear();ytimer=setInterval(()=>{const v=+$('ys').value;if(v>=+$('ys').max)return setYPlay(false);$('ys').value=v+1;drawYear()},1600)}}
+  if(on){if(+$('ys').value>=+$('ys').max)$('ys').value=0;drawYear();ytimer=setInterval(()=>{const v=+$('ys').value;if(v>=+$('ys').max)return setYPlay(false);$('ys').value=v+1;drawYear()},1600)}}
 // --- 色分け(出身藩/立場ごと/人物ごと) ---
 // 出身藩は通称でまとめた記号(p.hk)。色は D.hans(meta.py の HANS)。同じ藩の人物は点の形(丸・四角・三角…)で見分ける
 const HK=Object.fromEntries(D.hans.map(([k,n,c,cd])=>[k,{n,c,cd}]));
@@ -340,11 +348,11 @@ function drawMulti(){
   const k=+$('ms').value;mspan=spanOf(k);const T=mT(),[lab,wr]=mlabel(T),inWin=t=>t>T-mspan&&t<=T;let news=false;$('mv').textContent=lab;$('mw').textContent=wr;
   const g=$('people'),tr=$('trails'),eg=$('evg');g.innerHTML='';tr.innerHTML='';eg.innerHTML='';const out=[];
   for(const i of[...msel].sort((a,b)=>a-b)){const p=D.people[i],w=at(i,T),cc=pcol(p,T);
-    if(!w){out.push(`<div class="ev gone">${chip(p,cc)}<div><b>${esc(p.n)}</b><span class="pl2">${p.org?'まだできていない':'まだ生まれていない'}</span></div></div>`);continue}
+    if(!w){out.push({p,i,st:'unborn',h:`<div class="ev gone">${chip(p,cc)}<div><b>${esc(p.n)}</b><span class="pl2">${p.org?'まだできていない':'まだ生まれていない'}</span></div></div>`});continue}
     const hn=`<span class="pl2">${esc(p.han||'')}${p.hn?'('+esc(p.hn)+')':''}</span>`;
     if(w.dead){const just=inWin(deadAt(p));news=news||just;
       const msg=just?(mM()>MONTHLY_END?'この年に':mstep>1?'このころ':'この月に')+(p.org?'解散した':'亡くなった'):gone(p);
-      out.push(`<div class="ev gone">${chip(p,cc)}<div><b>${esc(p.n)}</b>${hn}<p>${msg}(${esc(p.life)})</p></div></div>`);continue}
+      out.push({p,i,st:'dead',h:`<div class="ev gone">${chip(p,cc)}<div><b>${esc(p.n)}</b>${hn}<p>${msg}(${esc(p.life)})</p></div></div>`});continue}
     if(!w.moving&&w.arrived)news=true;
     // それまでの足跡: 選んだ範囲の始めから今まで。時期のはっきりしない区間は点線
     const tl=TLS[i],t0=Math.max(mrange[0],tl[0].t);
@@ -357,8 +365,8 @@ function drawMulti(){
     const tx=Object.assign(el('text',{class:'pl'+(w.unc?' unc':''),'data-s':'1',fill:cc}),{textContent:p.ln||p.n});
     const ln=el('line',{stroke:cc,'stroke-opacity':.6});g.append(ln,c,tx);
     const where=w.moving?`${w.from.n} → ${w.to.n}へ移動中${w.unc?'(時期は推定)':''}`:`${w.s.n}(${w.s.d})${w.unc?' ※この時期の所在ははっきりしない':''}`;
-    out.push(`<div class="ev${w.unc?' unc':''}">${chip(p,cc,T)}<div><b>${esc(p.n)}</b>${hn}${stanceChip(p,T)}<p class="wh">${esc(where)}</p>${!w.moving&&w.fresh?`<p>${esc(w.s.t)}</p>`:''}</div></div>`)}
-  $('mst').innerHTML=out.join('')||'<p>人物を選ぶと、ここに今の居場所が出る。</p>';
+    out.push({p,i,st:'live',h:`<div class="ev${w.unc?' unc':''}">${chip(p,cc,T)}<div><b>${esc(p.n)}</b>${hn}${stanceChip(p,T)}<p class="wh">${esc(where)}</p>${!w.moving&&w.fresh?`<p>${esc(w.s.t)}</p>`:''}</div></div>`})}
+  $('mst').innerHTML=byLife(out).join('')||'<p>人物を選ぶと、ここに今の居場所が出る。</p>';
   // 出来事: 選んだ人物に関わるものは名前つきで強く、ほかは小さな印だけ
   for(const e of D.events){if(!evOn(e,T))continue;const on=linked(e);if(on&&inWin(e.y))news=true;
     const d=el('rect',{class:'evd'+(on?' on':''),'data-x':e.p[0],'data-y':e.p[1]});const t=el('title',{});t.textContent=`${e.n}(${e.d})`;d.append(t);eg.append(d);
