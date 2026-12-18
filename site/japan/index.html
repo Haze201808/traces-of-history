@@ -29,13 +29,14 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,input:focu
 </style></head><body>
 <style>
 header{max-width:1400px;margin:0 auto;padding:18px max(3vw,14px) 8px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 20px}
+.backlink{flex-basis:100%;margin:0 0 2px;font-size:14px}.backlink a{display:inline-block;padding:4px 0;color:var(--mute);text-decoration:none}.backlink a:hover,.backlink a:focus-visible{color:var(--ink);text-decoration:underline}
 h1{margin:0;font-size:clamp(24px,3.4vw,34px);line-height:1.15;font-weight:700}
 header p{margin:0;flex-basis:100%;font-size:14px;color:var(--mute)}
 .tabs{display:flex;flex-wrap:wrap;gap:4px;max-width:1400px;margin:0 auto;padding:4px max(3vw,14px) 10px}
 .tabs button{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:15px}
 .tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style>
-<header><h1 class="sf">日本の人物の足跡</h1><p>江戸の13人、幕末・明治の43人と4つの組織の足跡を地図でたどる。</p></header>
+<header><nav class="backlink"><a href="../">← 歴史地図シリーズ</a></nav><h1 class="sf">日本の人物の足跡</h1><p>江戸の13人、幕末・明治の43人と4つの組織の足跡を地図でたどる。</p></header>
 <div class="tabs" role="group" aria-label="見かた"><button id="mP" aria-pressed="true">人物で見る</button><button id="mY" aria-pressed="false">年で見る(幕末・明治)</button><button id="mM" aria-pressed="false">同時に見る</button></div>
 <style>
 .main{max-width:1400px;margin:0 auto;padding:0 max(3vw,14px);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px 28px;align-items:start}
