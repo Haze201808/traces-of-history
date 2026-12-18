@@ -95,6 +95,9 @@ ol.stops p{margin:2px 0 0;font-size:14.5px;line-height:1.6}
 .mwho button i{width:11px;height:11px;border-radius:50%;display:inline-block}
 .msets,.mwho{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .mlab{font-size:13px;color:var(--mute);margin:4px 0 6px}
+.mfold>summary{cursor:pointer;list-style:none;min-height:40px;display:flex;align-items:center;gap:8px;margin:0 0 6px}.mfold>summary::-webkit-details-marker{display:none}
+.mfold>summary::before{content:"▸";font-size:11px;transition:transform .15s}.mfold[open]>summary::before{transform:rotate(90deg)}
+.mfold>summary b{color:var(--ink);font-weight:600;font-size:14.5px}.mfold>summary .mh{font-size:12px}
 .mnote{font-size:14px;margin:0 0 6px;color:var(--mute)}.mnote .todo{display:block;margin-top:2px;color:light-dark(#8a5a2a,#d9a874)}
 .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute);margin:-4px 0 12px}.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}.leg i.no{background:none;border:1.5px solid;box-sizing:border-box}
 .sx{font-style:normal;font-size:12px;border:1px solid currentColor;border-radius:4px;padding:0 5px;margin-left:8px;white-space:nowrap}
@@ -123,7 +126,7 @@ ol.stops p{margin:2px 0 0;font-size:14.5px;line-height:1.6}
   <div class="slider"><button id="yplay" aria-label="年を進めて再生">▶</button><input id="ys" type="range" min="0" max="0" step="1" value="0" aria-label="年"></div>
   <div class="evs" id="evs" aria-live="polite"></div></div>
  <div id="multiBox" hidden>
-  <p class="mlab">セット</p><div class="msets" id="msets"></div>
+  <details class="mfold" id="msetsBox"><summary class="mlab">セット<b id="mcur"></b><span class="mh" id="mhint"></span></summary><div class="msets" id="msets"></div></details>
   <p class="mnote" id="mnote"></p>
   <div class="yr"><output id="mv">1866年3月</output><span id="mw"></span></div>
   <div class="slider"><button id="mplay" aria-label="進めて再生">▶</button><input id="ms" type="range" min="0" max="0" step="1" value="0" aria-label="年月"></div>

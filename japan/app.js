@@ -331,6 +331,7 @@ function mFromHash(h){
     if(!ids.length)return false;mset=null;msel=new Set(ids);mrange=freeRange();mstep=mrange[0]<1850?3:1;applyRange();return true}
   return false}
 function renderMulti(){
+  $('mcur').textContent=mset==='all'?'全員':(D.sets.find(s=>s.id===mset)||{n:'自由に選んだ人物'}).n;$('mhint').textContent=$('msetsBox').open?'':`(${D.sets.length+1}個から選ぶ)`;
   $('msets').innerHTML=[...D.sets,{id:'all',n:'全員'}].map(S=>`<button data-s="${S.id}" aria-pressed="${S.id===mset}">${esc(S.n)}</button>`).join('');
   $('mwho').innerHTML=[...[...BAKU].sort(byDeath),...[...msel].filter(i=>!BAKU.includes(i)).sort(byDeath)].map(i=>{const p=D.people[i];return`<button data-i="${i}" aria-pressed="${msel.has(i)}">${chip(p,colorBy==='h'?hcol(p.hk):col(p))}${esc(p.n)}</button>`}).join('');
   const S=D.sets.find(s=>s.id===mset);
@@ -397,6 +398,9 @@ function setMPlay(on){clearTimeout(mtimer);mtimer=0;$('mplay').textContent=on?'�
   tick(drawMulti())}
 applyRange();
 $('ms').addEventListener('input',()=>{setMPlay(false);drawMulti()});$('mplay').onclick=()=>setMPlay(!mtimer);
+// セット一覧は折りたためる。開け閉めはこの端末に覚えておく(保存できない環境では毎回閉じた状態から)
+{let o=null;try{o=localStorage.getItem('jp-msets-open')}catch(e){}$('msetsBox').open=o==='1';
+  $('msetsBox').addEventListener('toggle',()=>{try{localStorage.setItem('jp-msets-open',$('msetsBox').open?'1':'0')}catch(e){}$('mhint').textContent=$('msetsBox').open?'':`(${D.sets.length+1}個から選ぶ)`})}
 $('msets').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;setMPlay(false);useSet(b.dataset.s);renderMulti();zoomTo(mBox());drawMulti();setHash(mHash())});
 $('mwho').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const i=+b.dataset.i;
   if(msel.has(i))msel.delete(i);else msel.add(i);mset=null;mrange=msel.size?freeRange():[1853,ALLEND()];mstep=mrange[0]<1850?3:1;applyRange();renderMulti();if(msel.size)zoomTo(mBox());drawMulti();setHash(mHash())});
